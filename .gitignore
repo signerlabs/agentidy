@@ -1,0 +1,37 @@
+# macOS
+.DS_Store
+
+# Xcode and Swift
+xcuserdata/
+DerivedData/
+.build/
+.swiftpm/
+*.xcuserstate
+
+# Visual Studio
+.vs/
+*.user
+
+# Build output
+build/
+dist/
+*.dmg
+*.msi
+*.msix
+
+# Secrets
+.env
+.env.*
+!.env.example
+*.p8
+*.p12
+*.pfx
+*.pem
+*.key
+
+# Local agent configuration
+.claude/
+.codex/
+CLAUDE.md
+CLAUDE.local.md
+AGENTS.md
