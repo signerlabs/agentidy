@@ -7,7 +7,7 @@ struct ScanProgressPanel: View {
         VStack(alignment: .leading, spacing: 30) {
             IntroHeading(title: "Scanning…", subtitle: "Looking at how your agents are set up. This doesn’t change anything.")
             VStack(alignment: .leading, spacing: 20) {
-                ForEach(store.scanSteps) { step in
+                ForEach(ScanStep.allCases) { step in
                     ScanStepRow(
                         step: step,
                         isDone: store.hasFinishedScan || step.rawValue < store.scanStep.rawValue,

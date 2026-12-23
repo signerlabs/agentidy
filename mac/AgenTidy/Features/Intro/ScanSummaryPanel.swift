@@ -48,7 +48,7 @@ struct ScanSummaryPanel: View {
     }
 
     private var subtitle: String {
-        if !store.isDemo { return "Your agents have no rules on this Mac, so there’s nothing to check." }
+        if !store.isDemo { return "Your agents have no rules or skills on this Mac, so there’s nothing to check." }
         guard let email = store.accountEmail else {
             return "Your agents don’t know how you like to work. Answer four questions, or restore a setup you saved before."
         }

@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Holds everything the app shows: this Mac's own setup, or a sample one from the Demo menu.
-/// Files are only read, never written.
+/// Files are only changed after the user agreed to a fix, and every change can be undone.
 @Observable
 final class AppStore {
     // MARK: Demo switches
@@ -14,8 +14,13 @@ final class AppStore {
     // MARK: This Mac
 
     private let service: AgenTidyService
-    private(set) var ruleFiles: [RuleFile] = []
-    private var installsHere: [AITool: [ToolInstall]] = [:]
+    /// Start with `-atHome <folder>` to look at another home folder.
+    private let home: HomeFolder
+    private let changer: FileChanger
+    private var scanned = ScanResult()
+    private var refreshTask: Task<Void, Never>?
+    /// Why the last change could not be made or taken back.
+    var changeProblem: ChangeProblem?
     /// Why the last AI check gave no result.
     private(set) var aiProblem: ServiceProblem?
     private var checkTask: Task<Void, Never>?
@@ -64,22 +69,24 @@ final class AppStore {
 
     init(arguments: [String] = ProcessInfo.processInfo.arguments, service: AgenTidyService = AgenTidyService()) {
         self.service = service
+        home = HomeFolder(url: UserDefaults.standard.string(forKey: "atHome").map { URL(filePath: $0).standardizedFileURL } ?? .homeDirectory)
+        changer = FileChanger(home: home.url)
         let isFastDemo = arguments.contains("-atFastDemo")
         speed = isFastDemo ? 0.1 : 1
         scenario = isFastDemo ? .experienced : nil
-        if !isFastDemo { useAccountHere() }
+        if !isFastDemo { useThisMac() }
     }
 
     // MARK: Derived
 
     var isDemo: Bool { scenario != nil }
-    /// Changing files, first setup, sync and history only work with sample data so far.
-    var visibleSections: [MainSection] { isDemo ? MainSection.visible : [.checkup] }
-    var scanSteps: [ScanStep] { isDemo ? ScanStep.allCases : [.tools, .rules] }
-    /// The scan of this Mac only looks for files. Whether they are any good is up to the AI check.
-    var isUnchecked: Bool { !isDemo && !hasRunAICheck }
-    /// The groups a check can find something in.
-    var groups: [FindingGroup] { isDemo ? FindingGroup.allCases : [.conflict, .tidy] }
+    /// First setup and sync only work with sample data so far.
+    var visibleSections: [MainSection] { isDemo ? MainSection.visible : [.checkup, .history] }
+    var ruleFiles: [RuleFile] { scanned.ruleFiles }
+    /// The groups with something in them.
+    var groups: [FindingGroup] { FindingGroup.allCases.filter { !findings(in: .group($0)).isEmpty } }
+    /// AI only reads rules.
+    var canAskAI: Bool { isDemo || !ruleFiles.isEmpty }
 
     var isSignedIn: Bool { accountEmail != nil }
     /// Only the server can tell, so this is never true before signing in.
@@ -88,12 +95,14 @@ final class AppStore {
     var openFindings: [Finding] { visibleFindings.filter { state(of: $0) == .open } }
     var closedFindings: [Finding] { visibleFindings.filter { state(of: $0) != .open } }
     /// Problems with one clear answer, which can be fixed together. Anything AI judged is reviewed one by one.
-    var simpleFixes: [Finding] { openFindings.filter { !$0.needsDecision && !$0.needsAI } }
+    var simpleFixes: [Finding] { openFindings.filter { !$0.needsDecision && !$0.needsAI && $0.isClearCut } }
     var selectedFinding: Finding? { visibleFindings.first { $0.id == selectedFindingID } }
 
     var skippedCount: Int { visibleFindings.count { state(of: $0) == .skipped } }
     /// True once there are rules, skills or servers to look at on this Mac.
-    var hasSetup: Bool { isDemo ? !setupItems.isEmpty : !ruleFiles.isEmpty }
+    var hasSetup: Bool {
+        isDemo ? !setupItems.isEmpty : !(scanned.ruleFiles.isEmpty && scanned.skills.isEmpty && scanned.servers.isEmpty && scanned.findings.isEmpty)
+    }
 
     /// Recommendations come from the checkup, or from the four questions when there was nothing to check.
     var catalog: [CatalogItem] {
@@ -124,17 +133,18 @@ final class AppStore {
     func ruleCount(for tool: AITool) -> Int { ruleFiles.count { $0.agents.contains(tool) } }
 
     func installs(of tool: AITool) -> [ToolInstall] {
-        if let scenario { SampleSetup.installs(of: tool, in: scenario) } else { installsHere[tool] ?? [] }
+        if let scenario { SampleSetup.installs(of: tool, in: scenario) } else { scanned.installs[tool] ?? [] }
     }
 
     func count(for step: ScanStep) -> Int {
-        let items = itemsOnDisk
+        if step == .tools { return foundTools.count }
+        if isDemo { return itemsOnDisk.count { $0.kind == step.kind } }
         return switch step {
         case .tools: foundTools.count
-        case .rules: isDemo ? items.count { $0.kind == .rules } : ruleFiles.count
-        case .skills: items.count { $0.kind == .skill }
-        case .mcp: items.count { $0.kind == .mcp }
-        case .plugins: items.count { $0.kind == .plugin }
+        case .rules: scanned.ruleFiles.count
+        case .skills: scanned.skills.count
+        case .mcp: scanned.servers.count
+        case .plugins: scanned.plugins.values.reduce(0) { $0 + $1.count }
         }
     }
 
@@ -149,8 +159,8 @@ final class AppStore {
     func start(_ scenario: DemoScenario?) {
         scanTask?.cancel()
         checkTask?.cancel()
-        ruleFiles = []
-        installsHere = [:]
+        refreshTask?.cancel()
+        scanned = ScanResult()
         aiProblem = nil
         self.scenario = scenario
         stage = .welcome
@@ -175,7 +185,12 @@ final class AppStore {
         hasRestored = false
         syncedKinds = Set(AssetKind.allCases)
         history = []
-        if !isDemo { useAccountHere() }
+        if !isDemo { useThisMac() }
+    }
+
+    private func useThisMac() {
+        useAccountHere()
+        history = changer.load().map { HistoryEntry($0, home: home) }
     }
 
     private func useAccountHere() {
@@ -196,8 +211,7 @@ final class AppStore {
             if let scenario {
                 await runScan(tools: scenario.installedTools, paths: SampleSetup.scanPaths)
             } else {
-                let home = UserDefaults.standard.string(forKey: "atHome").map { URL(filePath: $0).standardizedFileURL } ?? .homeDirectory
-                let result = await Task.detached { MacScanner(home: home).scan() }.value
+                let result = await scanFiles()
                 if Task.isCancelled { return }
                 useScan(result)
                 await runScan(tools: AITool.allCases.filter { result.installs[$0] != nil }, paths: result.visited)
@@ -208,23 +222,46 @@ final class AppStore {
     /// A new scan starts a new checkup: the last one may be about files that have changed.
     private func useScan(_ result: ScanResult) {
         checkTask?.cancel()
-        installsHere = result.installs
-        ruleFiles = result.ruleFiles
-        findings = []
-        states = [:]
+        refreshTask?.cancel()
+        scanned = result
+        findings = result.findings
+        states = Dictionary(uniqueKeysWithValues: skippedBefore.map { ($0, .skipped) })
         hasRunAICheck = false
         isRunningAICheck = false
         aiProblem = nil
     }
 
+    private func scanFiles() async -> ScanResult {
+        let home = home.url
+        return await Task.detached { MacScanner(home: home).scan() }.value
+    }
+
+    /// Looks again after a change: lines have moved, and an undone problem is back.
+    private func refresh() {
+        refreshTask?.cancel()
+        refreshTask = Task {
+            let result = await scanFiles()
+            if Task.isCancelled { return }
+            scanned = result
+            // Settled problems stay on the list, and so does what AI found.
+            var fresh = result.findings
+            let kept = findings.compactMap { old in
+                let new = fresh.firstIndex { $0.id == old.id }.map { fresh.remove(at: $0) }
+                return old.needsAI || state(of: old) != .open ? old : new
+            }
+            withAnimation(.smooth) { findings = kept + fresh }
+            if let checkupTab, findings(in: checkupTab).isEmpty { closeReview() }
+        }
+    }
+
     private func runScan(tools installed: [AITool], paths: [String]) async {
         var pathIndex = 0
-        for step in scanSteps {
+        for step in ScanStep.allCases {
             withAnimation(.smooth) { scanStep = step }
             for tick in 0..<4 {
                 if !paths.isEmpty { scanPath = paths[pathIndex % paths.count] }
                 pathIndex += 1
-                await pause(0.26)
+                await pause(isDemo ? 0.26 : 0.12)
                 if Task.isCancelled { return }
                 if step == .tools, tick < installed.count {
                     withAnimation(.bouncy) { foundTools.append(installed[tick]) }
@@ -270,11 +307,13 @@ final class AppStore {
     func runAICheck(of files: [RuleFile]) {
         showAICheck()
         checkTask?.cancel()
+        // As they are now. The scan may be a while ago.
+        let files = files.compactMap(\.current)
         checkTask = Task {
             do throws(ServiceProblem) {
                 let answer = try await service.check(files)
                 if Task.isCancelled { return }
-                finishAICheck(with: answer.findings.map { Finding($0, files: files) })
+                finishAICheck(with: answer.findings.compactMap { Finding($0, files: files) })
             } catch {
                 if Task.isCancelled { return }
                 if error == .signedOut { forgetAccount() }
@@ -287,11 +326,15 @@ final class AppStore {
     }
 
     private func finishAICheck(with found: [Finding]) {
+        let own = findings.filter { !$0.needsAI }
+        // The scan may have noticed the same thing already.
+        let new = found.filter { finding in
+            !own.contains { known in finding.evidence.allSatisfy { quote in known.evidence.contains { $0.path == quote.path && $0.line == quote.line } } }
+        }
         withAnimation(.smooth) {
             isRunningAICheck = false
-            findings = found
-            states = [:]
-            newFromAI = found.count
+            findings = own + new
+            newFromAI = new.count
             hasRunAICheck = true
         }
     }
@@ -341,22 +384,44 @@ final class AppStore {
 
     // MARK: Fixing
 
+    /// Changes the files on this Mac, or only the picture of them in a sample.
     func apply(_ option: FixOption, to finding: Finding) {
+        let title = "Fixed “\(finding.title)”"
+        if isDemo {
+            record(title, files: option.changes.map(\.path), action: .finding(finding.id))
+        } else {
+            do throws(ChangeProblem) {
+                let change = try changer.apply(option.changes.compactMap(\.action), title: title, findingID: finding.id)
+                history.insert(HistoryEntry(change, home: home), at: 0)
+                refresh()
+            } catch {
+                changeProblem = error
+                return
+            }
+        }
         withAnimation(.smooth) { states[finding.id] = .fixed(optionID: option.id) }
-        record("Fixed “\(finding.title)”", files: option.changes.map(\.path), action: .finding(finding.id))
     }
 
     func skip(_ finding: Finding) {
         withAnimation(.smooth) { states[finding.id] = .skipped }
+        // What AI says differs each time, so there is nothing to remember it by.
+        if !isDemo, !finding.needsAI { skippedBefore.insert(finding.id) }
         selectNextOpenFinding()
     }
 
     func reopen(_ finding: Finding) {
-        if let entry = history.first(where: { $0.action == .finding(finding.id) && !$0.isUndone }) {
+        if let entry = history.first(where: { $0.findingID == finding.id && !$0.isUndone }), state(of: finding) != .skipped {
             undo(entry)
         } else {
             withAnimation(.smooth) { states[finding.id] = .open }
+            if !isDemo { skippedBefore.remove(finding.id) }
         }
+    }
+
+    /// What the user doesn't want to fix, so the next scan doesn't bring it up again.
+    private var skippedBefore: Set<Finding.ID> {
+        get { Set(UserDefaults.standard.stringArray(forKey: "skipped \(home.url.path)") ?? []) }
+        set { UserDefaults.standard.set(newValue.sorted(), forKey: "skipped \(home.url.path)") }
     }
 
     func fixSimpleOnes() {
@@ -494,9 +559,23 @@ final class AppStore {
 
     func undo(_ entry: HistoryEntry) {
         guard let index = history.firstIndex(where: { $0.id == entry.id }), !entry.isUndone else { return }
+        if case .files(let change) = entry.action {
+            do throws(ChangeProblem) {
+                let undone = try changer.undo(change)
+                withAnimation(.smooth) {
+                    history[index] = HistoryEntry(undone, home: home)
+                    states[change.findingID] = .open
+                }
+                refresh()
+            } catch {
+                changeProblem = error
+            }
+            return
+        }
         withAnimation(.smooth) {
             history[index].isUndone = true
             switch entry.action {
+            case .files: break
             case .finding(let id): states[id] = .open
             case .install(let id): setupItems.removeAll { $0.id == id }
             case .toggle(let itemID, let tool, let wasOn):

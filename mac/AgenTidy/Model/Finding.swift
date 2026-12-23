@@ -1,7 +1,7 @@
 import Foundation
 
 /// One problem found by the checkup.
-struct Finding: Identifiable, Equatable {
+nonisolated struct Finding: Identifiable, Equatable, Sendable {
     let id: String
     let group: FindingGroup
     let kind: AssetKind
@@ -13,6 +13,8 @@ struct Finding: Identifiable, Equatable {
     var sourceURL: URL?
     /// True when a language model is needed to notice the problem.
     var needsAI = false
+    /// False when the fix is worth a look first. Those are left out of Auto-Fix.
+    var isClearCut = true
     /// More than one option means the user has to decide.
     let options: [FixOption]
 

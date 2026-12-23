@@ -1,7 +1,7 @@
 import Foundation
 
 /// The original text behind a finding.
-struct Evidence: Identifiable, Equatable {
+nonisolated struct Evidence: Identifiable, Equatable, Sendable {
     var tool: AITool?
     let path: String
     var line: Int?

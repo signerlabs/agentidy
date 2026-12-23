@@ -11,28 +11,16 @@ struct FindingActionBar: View {
         HStack(spacing: Metrics.small) {
             switch store.state(of: finding) {
             case .open:
-                if store.isDemo {
-                    Label("Undo anytime", systemImage: "arrow.uturn.backward")
-                        .foregroundStyle(.secondary)
-                } else {
-                    Label("AgenTidy can’t change files yet", systemImage: "lock")
-                        .foregroundStyle(.secondary)
-                }
+                Label("Undo anytime", systemImage: "arrow.uturn.backward")
+                    .foregroundStyle(.secondary)
                 Spacer(minLength: Metrics.small)
                 Button("Skip") { store.skip(finding) }
                     .accessibilityIdentifier("finding.skip")
-                if store.isDemo {
-                    Button("Fix", action: fix)
-                        .buttonStyle(.pill(.primary))
-                        .keyboardShortcut(.defaultAction)
-                        .disabled(option == nil)
-                        .accessibilityIdentifier("finding.fix")
-                } else {
-                    Button("Open File", action: openFile)
-                        .buttonStyle(.pill(.primary))
-                        .keyboardShortcut(.defaultAction)
-                        .accessibilityIdentifier("finding.openFile")
-                }
+                Button("Fix", action: fix)
+                    .buttonStyle(.pill(.primary))
+                    .keyboardShortcut(.defaultAction)
+                    .disabled(option == nil)
+                    .accessibilityIdentifier("finding.fix")
             case .fixed:
                 Label("Fixed", systemImage: "checkmark.circle.fill")
                     .fontWeight(.semibold)
@@ -81,12 +69,6 @@ struct FindingActionBar: View {
             .buttonStyle(.pill(.primary))
             .keyboardShortcut(.defaultAction)
             .accessibilityIdentifier("finding.next")
-    }
-
-    /// The file the chosen fix changes, for the user to edit.
-    private func openFile() {
-        let path = (option ?? finding.options.first)?.changes.first?.path
-        if let file = store.ruleFiles.first(where: { $0.path == path }) { NSWorkspace.shared.open(file.url) }
     }
 
     private func fix() {

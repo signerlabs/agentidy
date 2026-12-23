@@ -1,6 +1,6 @@
 import Foundation
 
-struct DiffLine: Identifiable, Equatable {
+nonisolated struct DiffLine: Identifiable, Equatable, Sendable {
     enum Kind { case context, removed, added }
 
     let id: Int

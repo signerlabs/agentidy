@@ -6,7 +6,7 @@ AgenTidy is an open-source desktop app that scans your computer for agents such 
 
 Website: [agentidy.app](https://agentidy.app)
 
-> **Status: early prototype.** [`mac/`](mac) holds the Mac app. It finds Claude Code, Codex and Gemini on your Mac and reads their rule files. Once you sign in with your email, it can also have AI check those rules. It never changes your files. Skills, MCP servers, plugins, first setup and sync only work with sample data so far, and there are no downloads yet. The rest of this README describes what we intend to build, and the scope of the first release is not final.
+> **Status: early prototype.** [`mac/`](mac) holds the Mac app. It finds Claude Code, Codex and Gemini on your Mac, reads their rules, skills, MCP servers and plugins, and checks them for common problems without a language model. Once you sign in with your email, it can also have AI check your rules. It shows each fix before making it, changes the files only when you agree, and can undo the change. First setup and sync only work with sample data so far, and there are no downloads yet. The rest of this README describes what we intend to build, and the scope of the first release is not final.
 
 ## Why
 
@@ -64,14 +64,15 @@ The same agent can be on a computer twice, once in the terminal and once inside 
 You need macOS 15 or later and Xcode 27.
 
 1. Open `mac/AgenTidy.xcodeproj` and run the `AgenTidy` scheme.
-2. Scan your own Mac. This only reads files, and nothing leaves your computer unless you sign in, choose the files and press **Send**.
-3. Use **Demo** in the menu bar to switch to sample data, with four starting points: someone with a lot set up, someone new to agents, an existing user on a new Mac, and someone with no agents installed. The second and third look the same until you sign in, because nothing on a new Mac says whether you have used AgenTidy before. **This Mac** in the same menu takes you back.
+2. Scan your own Mac. Scanning only reads files, and nothing leaves your computer unless you sign in, choose the files and press **Send**.
+3. Look at what each fix would change, then press **Fix**. AgenTidy edits the real file and keeps what it needs to undo the change in `~/Library/Application Support/AgenTidy/History`. Undo it from **History**. If a file has changed since the scan, AgenTidy leaves it alone and asks you to scan again.
+4. Use **Demo** in the menu bar to switch to sample data, with four starting points: someone with a lot set up, someone new to agents, an existing user on a new Mac, and someone with no agents installed. The second and third look the same until you sign in, because nothing on a new Mac says whether you have used AgenTidy before. **This Mac** in the same menu takes you back.
 
 The screen for recommendations is hidden for now. To see it, set `showsDiscover` to `true` in `mac/AgenTidy/Model/MainSection.swift`.
 
 Every file, finding and catalog item in the sample data is invented. With sample data, sign-in accepts any email and any code, and nothing you type is saved or sent. Please don't enter a real API key.
 
-To scan another folder as if it were your home folder, start the app with `-atHome <folder>`. The tests in `mac/AgenTidyTests` cover the scan and the removal of keys, and never look at your real home folder.
+To try fixes without touching your own files, start the app with `-atHome <folder>`. It treats that folder as your home folder and keeps the history there too. The tests in `mac/AgenTidyTests` cover the scan, the checks, changing and undoing files, and the removal of keys. They never look at your real home folder.
 
 Builds are signed to run on your own Mac only, so you don't need a developer account. The Keychain may ask again after each build, because macOS sees it as a new app. To avoid that, put your own `CODE_SIGN_IDENTITY` and `DEVELOPMENT_TEAM` in `mac/Signing.local.xcconfig`, which Git ignores.
 

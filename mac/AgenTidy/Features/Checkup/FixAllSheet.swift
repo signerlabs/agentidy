@@ -3,6 +3,8 @@ import SwiftUI
 struct FixAllSheet: View {
     @Environment(AppStore.self) private var store
     @Environment(\.dismiss) private var dismiss
+    /// The ones whose changes are shown.
+    @State private var opened: Set<Finding.ID> = []
 
     var body: some View {
         SheetFrame(
@@ -11,15 +13,31 @@ struct FixAllSheet: View {
         ) {
             VStack(alignment: .leading, spacing: 14) {
                 ForEach(store.simpleFixes) { finding in
-                    HStack(spacing: 13) {
-                        KindIcon(kind: finding.kind)
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(finding.options.first?.title ?? finding.title)
-                                .fontWeight(.medium)
-                            Text(finding.options.first?.changes.map(\.path).formatted() ?? "")
-                                .font(.code)
+                    Button {
+                        withAnimation(.smooth(duration: 0.2)) { opened.formSymmetricDifference([finding.id]) }
+                    } label: {
+                        HStack(spacing: 13) {
+                            KindIcon(kind: finding.kind)
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(finding.options.first?.title ?? finding.title)
+                                    .fontWeight(.medium)
+                                Text(finding.options.first?.changes.map(\.path).formatted() ?? "")
+                                    .font(.code)
+                                    .foregroundStyle(.secondary)
+                                    .lineLimit(1)
+                                    .truncationMode(.middle)
+                            }
+                            Spacer(minLength: 0)
+                            Image(systemName: "chevron.right")
                                 .foregroundStyle(.secondary)
+                                .rotationEffect(.degrees(opened.contains(finding.id) ? 90 : 0))
                         }
+                        .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("fixAll.row.\(finding.id)")
+                    if opened.contains(finding.id) {
+                        ForEach(finding.options.first?.changes ?? []) { DiffView(change: $0) }
                     }
                 }
             }

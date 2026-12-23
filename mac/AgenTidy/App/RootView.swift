@@ -28,5 +28,15 @@ struct RootView: View {
             case .newDevice: NewDeviceSheet()
             }
         }
+        .alert(store.changeProblem?.title ?? "", isPresented: Binding(get: { store.changeProblem != nil }, set: { if !$0 { store.changeProblem = nil } }), presenting: store.changeProblem) { problem in
+            switch problem {
+            case .fileChanged: Button("Scan Again", action: store.scan)
+            case .cannotUndo(_, let copy?): Button("Show Original") { NSWorkspace.shared.activateFileViewerSelecting([copy]) }
+            default: EmptyView()
+            }
+            Button("OK", role: .cancel) {}
+        } message: { problem in
+            Text(problem.message)
+        }
     }
 }

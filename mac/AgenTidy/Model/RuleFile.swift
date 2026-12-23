@@ -11,6 +11,9 @@ nonisolated struct RuleFile: Identifiable, Equatable, Sendable {
 
     var id: String { path }
 
+    /// Read again. Nil when it is gone.
+    var current: RuleFile? { TextFile(url).map { RuleFile(path: path, url: url, agents: agents, content: $0.text) } }
+
     /// What may leave this Mac: the text without keys and passwords.
     var safeContent: String { SecretRemover.clean(content) }
 }

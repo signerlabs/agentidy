@@ -30,7 +30,7 @@ struct IntroView: View {
     private var litKinds: Set<AssetKind> {
         switch store.stage {
         case .welcome: Set(AssetKind.allCases)
-        case .scanning: Set(store.scanSteps.filter { store.hasFinishedScan || $0.rawValue <= store.scanStep.rawValue }.compactMap(\.kind))
+        case .scanning: Set(ScanStep.allCases.filter { store.hasFinishedScan || $0.rawValue <= store.scanStep.rawValue }.compactMap(\.kind))
         default: []
         }
     }

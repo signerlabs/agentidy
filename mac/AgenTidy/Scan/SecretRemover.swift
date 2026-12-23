@@ -15,11 +15,18 @@ nonisolated enum SecretRemover {
         .joined(separator: "\n")
     }
 
+    /// Only takes out keys whose makers gave them a recognizable start, so there is no doubt.
+    static func replacingKnownKeys(in line: String, with text: String) -> String {
+        line.replacing(/\b(?:sk|rk)[-_][A-Za-z0-9_\-]{16,}/, with: text)
+            .replacing(/\b(?:gh[oprsu]_|github_pat_|glpat-|xox[a-z]-|ntn_|npm_|hf_|shp[a-z]*_|AIza|AKIA|ASIA)[A-Za-z0-9_\-]{12,}/, with: text)
+    }
+
+    /// For showing a line on screen.
+    static func mask(_ line: String) -> String { clean(line).replacing(placeholder, with: "••••••••") }
+
     private static func clean(line: String) -> String {
-        var line = line
-        // Keys whose makers gave them a recognizable start.
-        line.replace(/\b(?:sk|rk|pk)[-_][A-Za-z0-9_\-]{16,}/, with: placeholder)
-        line.replace(/\b(?:gh[oprsu]_|github_pat_|glpat-|xox[a-z]-|ntn_|npm_|hf_|shp[a-z]*_|AIza|AKIA|ASIA)[A-Za-z0-9_\-]{12,}/, with: placeholder)
+        var line = replacingKnownKeys(in: line, with: placeholder)
+        line.replace(/\bpk[-_][A-Za-z0-9_\-]{16,}/, with: placeholder)
         line.replace(/\beyJ[A-Za-z0-9_\-]{8,}\.[A-Za-z0-9_\-]+(?:\.[A-Za-z0-9_\-]+)?/, with: placeholder)
         // https://name:password@host
         line.replace(/(:\/\/[^\s\/:@]*:)[^\s\/@]+@/) { "\($0.1)\(placeholder)@" }

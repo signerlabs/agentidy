@@ -5,26 +5,27 @@ struct CheckupOverview: View {
     @State private var hasAppeared = false
 
     private var isDone: Bool { store.openFindings.isEmpty }
+    /// The scan found nothing, and AI hasn't looked yet.
+    private var isClear: Bool { store.hasSetup && store.visibleFindings.isEmpty && !store.hasRunAICheck }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             header
                 .padding(.bottom, Metrics.small)
-            if store.isUnchecked {
+            if isClear, store.canAskAI {
                 AICheckTile(isWide: true).modifier(arrival(1))
             } else if isDone {
                 CheckupDoneView()
                     .transition(.opacity)
-                if !store.visibleFindings.isEmpty || !store.isDemo {
+                if store.canAskAI, store.hasSetup {
                     AICheckTile(isWide: true)
                         .frame(height: 150)
                 }
-            } else if !store.isDemo {
-                SplitRow(share: 0.5) {
-                    FindingTile(group: .conflict).modifier(arrival(1))
-                    FindingTile(group: .tidy).modifier(arrival(2))
+            } else if store.groups.count < 3 {
+                HStack(spacing: 14) {
+                    ForEach(store.groups) { FindingTile(group: $0).modifier(arrival(1)) }
                 }
-                AICheckTile(isWide: true).modifier(arrival(3))
+                if store.canAskAI { AICheckTile(isWide: true).modifier(arrival(2)) }
             } else {
                 SplitRow(share: 0.54) {
                     FindingTile(group: .broken).modifier(arrival(1))
@@ -81,9 +82,8 @@ struct CheckupOverview: View {
 
     private var title: String {
         if !store.hasSetup { return "Nothing set up yet" }
-        if store.isUnchecked { return store.ruleFiles.count == 1 ? "1 rule file found" : "\(store.ruleFiles.count) rule files found" }
         return switch store.openFindings.count {
-        case 0: "All good"
+        case 0: store.hasRunAICheck || !store.canAskAI ? "All good" : "Nothing broken"
         case 1: "1 thing to fix"
         default: "\(store.openFindings.count) things to fix"
         }
@@ -91,9 +91,8 @@ struct CheckupOverview: View {
 
     private var subtitle: String {
         if !store.hasSetup { return "Your agents have no rules or skills to check." }
-        if store.isUnchecked { return "This is what your agents read before they start. See if it still makes sense." }
+        if isDone, !store.hasRunAICheck, store.canAskAI { return "Everything your agents need is in place. AI can check if your rules still make sense." }
         if isDone { return "Your agents are in good shape. Scan again after you change something." }
-        if !store.isDemo { return "See where each one is and how to fix it." }
         let simple = store.simpleFixes.count
         let rest = store.openFindings.count - simple
         if simple + rest == 1 { return simple == 1 ? "This one can be fixed for you." : "This one needs your call." }

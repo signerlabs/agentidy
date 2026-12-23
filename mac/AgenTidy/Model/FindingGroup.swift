@@ -1,6 +1,6 @@
 import Foundation
 
-enum FindingGroup: String, CaseIterable, Identifiable {
+nonisolated enum FindingGroup: String, CaseIterable, Identifiable {
     case broken, conflict, tidy
 
     var id: Self { self }

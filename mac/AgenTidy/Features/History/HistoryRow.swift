@@ -37,7 +37,7 @@ struct HistoryRow: View {
             .padding(.top, 1)
             .padding(.bottom, 30)
             Spacer(minLength: Metrics.medium)
-            Text(entry.date, format: .dateTime.hour().minute())
+            Text(entry.date, format: Calendar.current.isDateInToday(entry.date) ? .dateTime.hour().minute() : .dateTime.month().day())
                 .foregroundStyle(.secondary)
                 .monospacedDigit()
                 .frame(height: 38)

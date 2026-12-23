@@ -33,15 +33,29 @@ targets:
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         ENABLE_APP_SANDBOX: NO
         ENABLE_HARDENED_RUNTIME: YES
-  # Runs without starting the app: the scan and the removal of keys only need these files.
+  # Runs without starting the app: everything that reads or changes files only needs these.
   AgenTidyTests:
     type: bundle.unit-test
     platform: macOS
     sources:
       - AgenTidyTests
       - AgenTidy/Scan
+      - AgenTidy/Checks
+      - AgenTidy/Files
+      - AgenTidy/Service/CheckAnswer.swift
       - AgenTidy/Model/AITool.swift
+      - AgenTidy/Model/AssetKind.swift
+      - AgenTidy/Model/DiffLine.swift
+      - AgenTidy/Model/Evidence.swift
+      - AgenTidy/Model/FileAction.swift
+      - AgenTidy/Model/FileChange.swift
+      - AgenTidy/Model/Finding.swift
+      - AgenTidy/Model/FindingGroup.swift
+      - AgenTidy/Model/FixOption.swift
+      - AgenTidy/Model/LineEdit.swift
+      - AgenTidy/Model/MCPServer.swift
       - AgenTidy/Model/RuleFile.swift
+      - AgenTidy/Model/Skill.swift
       - AgenTidy/Model/ToolInstall.swift
     settings:
       base:
