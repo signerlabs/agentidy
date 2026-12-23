@@ -14,12 +14,12 @@ enum AITool: String, CaseIterable, Identifiable {
         }
     }
 
-    /// The installed app or CLI the scan reports.
-    var installedVersion: String {
+    /// The maker's own page for installing it.
+    var downloadPage: URL {
         switch self {
-        case .claude: "2.1.354"
-        case .codex: "0.177.4"
-        case .gemini: "Antigravity 2.3"
+        case .claude: URL(string: "https://code.claude.com/docs/en/quickstart")!
+        case .codex: URL(string: "https://developers.openai.com/codex/quickstart")!
+        case .gemini: URL(string: "https://antigravity.google/download")!
         }
     }
 

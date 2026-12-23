@@ -17,6 +17,16 @@ enum SampleSetup {
         SetupItem(id: "review-kit", name: "review-kit", kind: .plugin, location: "Claude Code plugin", supported: [.claude, .codex], enabled: [.claude])
     ]
 
+    static func installs(of tool: AITool, in scenario: DemoScenario) -> [ToolInstall] {
+        switch (tool, scenario) {
+        case (.claude, .experienced): [ToolInstall(place: .terminal, version: "2.1.354"), ToolInstall(place: .desktop, version: "2.1.355")]
+        case (.codex, .experienced): [ToolInstall(place: .terminal, version: "0.177.4"), ToolInstall(place: .desktop, version: "0.180.0")]
+        case (.gemini, _): [ToolInstall(place: .desktop, version: "2.3")]
+        case (.claude, _): [ToolInstall(place: .desktop, version: "2.1.355")]
+        case (.codex, _): [ToolInstall(place: .desktop, version: nil)]
+        }
+    }
+
     static let devices: [Device] = [
         Device(id: "this", name: "This Mac", symbol: "macbook", lastSynced: "Just now", isCurrent: true)
     ]

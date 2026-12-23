@@ -96,6 +96,8 @@ final class AppStore {
     func openCount(in tab: CheckupTab) -> Int { findings(in: tab).count { state(of: $0) == .open } }
     func openCount(for tool: AITool) -> Int { openFindings.count { $0.tools.contains(tool) } }
 
+    func installs(of tool: AITool) -> [ToolInstall] { SampleSetup.installs(of: tool, in: scenario) }
+
     func count(for step: ScanStep) -> Int {
         let items = itemsOnDisk
         return switch step {
@@ -154,7 +156,7 @@ final class AppStore {
     }
 
     private func runScan() async {
-        let installed: [AITool] = scenario == .experienced ? AITool.allCases : [.claude, .codex]
+        let installed = scenario.installedTools
         let paths = SampleSetup.scanPaths
         var pathIndex = 0
         for step in ScanStep.allCases {
@@ -168,6 +170,8 @@ final class AppStore {
                     withAnimation(.bouncy) { foundTools.append(installed[tick]) }
                 }
             }
+            // Without tools there is no setup to look for.
+            if installed.isEmpty { return finishScan() }
         }
         withAnimation(.smooth) { hasFinishedScan = true }
         // A beat to see everything lit before the results take over.

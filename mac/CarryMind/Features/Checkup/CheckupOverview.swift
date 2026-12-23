@@ -29,11 +29,11 @@ struct CheckupOverview: View {
             }
             GeometryReader { proxy in
                 HStack(spacing: 14) {
-                    // Versions are dropped from every tile at once when the window is narrow.
-                    ForEach(store.foundTools) { ToolStatusTile(tool: $0, showsVersion: proxy.size.width > 800) }
+                    // Decided once for the row, so the tiles never differ from each other.
+                    ForEach(store.foundTools) { ToolStatusTile(tool: $0, showsPlaceNames: proxy.size.width > 800) }
                 }
             }
-            .frame(height: 68)
+            .frame(height: 96)
             .modifier(arrival(5))
         }
         .padding(.leading, Metrics.medium)

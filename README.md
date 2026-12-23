@@ -55,12 +55,14 @@ CarryMind syncs only AI tool configuration. It does not sync your work, such as 
 
 The first release is planned to support Claude Code, Codex and Google's Gemini tools. More will follow. Which Gemini apps are covered first, Antigravity or Gemini CLI, has not been decided.
 
+The same tool can be on a computer twice, once in the terminal and once inside its desktop app, and the two update separately. CarryMind will list both versions and report a problem they share only once. It looks at tools installed on your computer, so it has nothing to check if you only use them in a browser.
+
 ## Try the Mac mock
 
 You need macOS 15 or later and Xcode 27.
 
 1. Open `mac/CarryMind.xcodeproj` and run the `CarryMind` scheme.
-2. Use the **Demo** menu to switch between three starting points: someone with a lot set up, someone new to AI tools, and an existing user on a new Mac.
+2. Use the **Demo** menu to switch between four starting points: someone with a lot set up, someone new to AI tools, an existing user on a new Mac, and someone with no AI tools installed.
 
 Every file, finding and catalog item in the mock is invented. Sign-in accepts any email and any code, and nothing you type is saved or sent. Please don't enter a real API key.
 

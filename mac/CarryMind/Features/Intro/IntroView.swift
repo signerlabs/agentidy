@@ -9,6 +9,7 @@ struct IntroView: View {
             ZStack(alignment: .leading) {
                 switch store.stage {
                 case .scanning: ScanProgressPanel().transition(.swap)
+                case .summary where store.foundTools.isEmpty: NoToolsPanel().transition(.swap)
                 case .summary: ScanSummaryPanel().transition(.swap)
                 default: WelcomePanel().transition(.swap)
                 }
