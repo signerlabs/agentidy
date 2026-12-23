@@ -3,6 +3,11 @@ import Foundation
 enum MainSection: String, CaseIterable, Identifiable {
     case checkup, discover, setup, history, sync
 
+    /// Discover is hidden for now. Turn this on to bring back every way into it.
+    static let showsDiscover = false
+
+    static let visible = allCases.filter { showsDiscover || $0 != .discover }
+
     var id: Self { self }
 
     var title: String {

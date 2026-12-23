@@ -104,7 +104,7 @@ struct AISetupSheet: View {
         SheetFrame(
             title: hasJoinedWaitlist ? "You’re on the list" : "Join the waiting list",
             subtitle: hasJoinedWaitlist
-                ? "We’ll email you when a spot opens. Until then you can fix what the scan found and use Discover."
+                ? "We’ll email you when a spot opens. Until then you can still fix what the scan found."
                 : "We’ll email you once, when a free spot opens."
         ) {
             if !hasJoinedWaitlist {

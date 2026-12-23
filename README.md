@@ -2,7 +2,7 @@
 
 **Get your AI tools set up properly, without learning their configuration.**
 
-AgenTidy is an open-source desktop app that scans your computer for AI tools such as Claude Code and Codex, checks how their rules, skills, MCP servers and plugins are set up, and suggests what to fix. It then recommends skills, MCP servers and plugins that suit how you work. It is planned as a native app for macOS and Windows.
+AgenTidy is an open-source desktop app that scans your computer for AI tools such as Claude Code and Codex, checks how their rules, skills, MCP servers and plugins are set up, and suggests what to fix. Recommending skills, MCP servers and plugins that suit how you work is planned for a later release. It is planned as a native app for macOS and Windows.
 
 > **Status: early prototype.** [`mac/`](mac) holds a clickable mock of the Mac app that runs on sample data. It does not scan or change anything on your computer, and there are no downloads yet. The rest of this README describes what we intend to build, and the scope of the first release is not final.
 
@@ -21,7 +21,7 @@ AI tools can already read rules, call skills and connect to outside services. Ke
 | **Scan** | Find which AI tools are installed and where each one keeps its rules, skills, MCP servers and plugins. |
 | **Checkup** | See what is misplaced, duplicated, conflicting, broken or outdated. Each finding shows the file, the original text and the reason. |
 | **Suggestions** | Get specific changes based on our templates and each vendor's documentation. Apply them once you agree. |
-| **Recommendations** | Get a short list of skills, MCP servers and plugins picked for your setup, with the reason and source for each. Install or remove them in one click. |
+| **Recommendations** | Later, not in the first release. Get a short list of skills, MCP servers and plugins picked for your setup, with the reason and source for each. Install or remove them in one click. |
 | **First setup** | Nothing to check yet? Answer a few questions and get a first set of rules. No configuration files to learn. |
 | **New computer** | Sign in on a new computer and AgenTidy asks whether to bring your setup over. |
 
@@ -63,6 +63,8 @@ You need macOS 15 or later and Xcode 27.
 
 1. Open `mac/AgenTidy.xcodeproj` and run the `AgenTidy` scheme.
 2. Use the **Demo** menu to switch between four starting points: someone with a lot set up, someone new to AI tools, an existing user on a new Mac, and someone with no AI tools installed.
+
+The screen for recommendations is hidden for now. To see it, set `showsDiscover` to `true` in `mac/AgenTidy/Model/MainSection.swift`.
 
 Every file, finding and catalog item in the mock is invented. Sign-in accepts any email and any code, and nothing you type is saved or sent. Please don't enter a real API key.
 

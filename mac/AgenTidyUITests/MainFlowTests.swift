@@ -1,9 +1,9 @@
 import XCTest
 
-/// Walks the path that matters most: scan, check with AI, fix, install.
+/// Walks the path that matters most: scan, check with AI, fix, undo.
 final class MainFlowTests: XCTestCase {
     @MainActor
-    func testScanFixAndInstall() {
+    func testScanFixAndUndo() {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments = ["-atFastDemo", "-ApplePersistenceIgnoreState", "YES"]
@@ -29,8 +29,9 @@ final class MainFlowTests: XCTestCase {
         app.buttons["finding.skip"].click()
         app.buttons["checkup.back"].click()
 
-        app.buttons["sidebar.discover"].click()
-        app.buttons["discover.install.newsletter-editor"].firstMatch.click()
-        XCTAssert(app.staticTexts["discover.installed.newsletter-editor"].firstMatch.waitForExistence(timeout: 10))
+        app.buttons["sidebar.history"].click()
+        XCTAssert(app.buttons["history.undo"].firstMatch.waitForExistence(timeout: 5))
+        app.buttons["history.undo"].firstMatch.click()
+        XCTAssert(app.staticTexts["Undone"].firstMatch.waitForExistence(timeout: 5))
     }
 }

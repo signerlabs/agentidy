@@ -20,11 +20,11 @@ struct CheckupDoneView: View {
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: 520)
             HStack(spacing: Metrics.small) {
-                if store.hasSetup {
+                if store.hasSetup, MainSection.showsDiscover {
                     Button("See What’s Picked for You") { store.section = .discover }
                         .buttonStyle(.pill(.light, isLarge: true))
                         .accessibilityIdentifier("checkup.toDiscover")
-                } else {
+                } else if !store.hasSetup {
                     Button("Answer Four Questions") { store.stage = .firstSetup }
                         .buttonStyle(.pill(.light, isLarge: true))
                         .accessibilityIdentifier("checkup.toFirstSetup")
@@ -48,6 +48,6 @@ struct CheckupDoneView: View {
         }
         let skipped = store.skippedCount
         let start = skipped == 0 ? "Everything we found is fixed." : "\(store.visibleFindings.count - skipped) fixed, \(skipped) left as you wanted."
-        return start + " We also picked a few things that fit how you work."
+        return MainSection.showsDiscover ? start + " We also picked a few things that fit how you work." : start
     }
 }

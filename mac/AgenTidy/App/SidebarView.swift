@@ -5,7 +5,7 @@ struct SidebarView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
-            ForEach(MainSection.allCases) { section in
+            ForEach(MainSection.visible) { section in
                 SidebarRow(section: section, isSelected: store.section == section, count: section == .checkup ? store.openFindings.count : 0) {
                     open(section)
                 }

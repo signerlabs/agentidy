@@ -355,7 +355,7 @@ final class AppStore {
             location: "Made with four questions", supported: AITool.allCases, enabled: tools
         ), at: 0)
         record("Created your first rules", files: AITool.allCases.filter(tools.contains).map(\.name), action: .firstSetup)
-        section = .discover
+        section = MainSection.showsDiscover ? .discover : .setup
         openResults()
     }
 
