@@ -3,7 +3,7 @@ import SwiftUI
 struct SidebarStatusRow: View {
     let symbol: String
     let title: String
-    let detail: String
+    let detail: String?
 
     @State private var isHovered = false
 
@@ -16,9 +16,11 @@ struct SidebarStatusRow: View {
             VStack(alignment: .leading, spacing: 1) {
                 Text(title)
                     .font(.system(size: 14, weight: .medium))
-                Text(detail)
-                    .font(.system(size: 12))
-                    .foregroundStyle(.white.opacity(0.65))
+                if let detail {
+                    Text(detail)
+                        .font(.system(size: 12))
+                        .foregroundStyle(.white.opacity(0.65))
+                }
             }
             .lineLimit(1)
             Spacer(minLength: 0)

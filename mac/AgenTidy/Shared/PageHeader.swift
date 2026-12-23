@@ -16,7 +16,6 @@ struct PageHeader<Accessory: View>: View {
             }
             Spacer(minLength: Metrics.medium)
             accessory
-            DemoMenu()
         }
         .padding(.horizontal, Metrics.page)
         .padding(.top, 28)

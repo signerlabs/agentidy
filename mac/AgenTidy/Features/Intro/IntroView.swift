@@ -22,10 +22,6 @@ struct IntroView: View {
                 .padding(.trailing, Metrics.large)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .overlay(alignment: .topTrailing) {
-            DemoMenu()
-                .padding(Metrics.medium)
-        }
         .foregroundStyle(.white)
         .environment(\.colorScheme, .dark)
     }

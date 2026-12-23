@@ -67,12 +67,9 @@ struct CheckupOverview: View {
             .padding(.top, 26)
             Spacer(minLength: Metrics.medium)
             VStack(alignment: .trailing, spacing: Metrics.medium) {
-                HStack(spacing: Metrics.small) {
-                    Button("Scan Again", systemImage: "arrow.clockwise", action: store.scan)
-                        .buttonStyle(.pill(.quiet))
-                        .accessibilityIdentifier("main.scanAgain")
-                    DemoMenu()
-                }
+                Button("Scan Again", systemImage: "arrow.clockwise", action: store.scan)
+                    .buttonStyle(.pill(.quiet))
+                    .accessibilityIdentifier("main.scanAgain")
                 if store.simpleFixes.count > 1 {
                     Button("Auto-Fix \(store.simpleFixes.count)…") { store.sheet = .fixAll }
                         .buttonStyle(.pill(.light, isLarge: true))

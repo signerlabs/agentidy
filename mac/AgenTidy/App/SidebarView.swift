@@ -14,12 +14,6 @@ struct SidebarView: View {
             Spacer(minLength: Metrics.large)
 
             Button {
-                store.sheet = .aiSetup
-            } label: {
-                SidebarStatusRow(symbol: "sparkles", title: "AI check", detail: store.aiSource.title)
-            }
-            .accessibilityIdentifier("sidebar.ai")
-            Button {
                 if !store.isSignedIn { store.sheet = .signIn } else if store.isDemo { store.section = .sync } else { store.sheet = .account }
             } label: {
                 SidebarStatusRow(
@@ -38,9 +32,10 @@ struct SidebarView: View {
         .environment(\.colorScheme, .dark)
     }
 
-    private var accountDetail: String {
-        if store.isDemo { return store.isSignedIn ? "Sync on" : "Sync off" }
-        return store.isSignedIn ? "Signed in" : "For the free AI check"
+    /// Once signed in, the email says enough.
+    private var accountDetail: String? {
+        if store.isSignedIn { return nil }
+        return store.isDemo ? "Sync off" : "For the free AI check"
     }
 
     /// Clicking Checkup while reviewing goes back to the overview.

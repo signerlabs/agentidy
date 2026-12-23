@@ -65,7 +65,7 @@ You need macOS 15 or later and Xcode 27.
 
 1. Open `mac/AgenTidy.xcodeproj` and run the `AgenTidy` scheme.
 2. Scan your own Mac. This only reads files, and nothing leaves your computer unless you sign in, choose the files and press **Send**.
-3. Use the **Demo** menu to switch to sample data, with four starting points: someone with a lot set up, someone new to agents, an existing user on a new Mac, and someone with no agents installed. The second and third look the same until you sign in, because nothing on a new Mac says whether you have used AgenTidy before. **This Mac** in the same menu takes you back.
+3. Use **Demo** in the menu bar to switch to sample data, with four starting points: someone with a lot set up, someone new to agents, an existing user on a new Mac, and someone with no agents installed. The second and third look the same until you sign in, because nothing on a new Mac says whether you have used AgenTidy before. **This Mac** in the same menu takes you back.
 
 The screen for recommendations is hidden for now. To see it, set `showsDiscover` to `true` in `mac/AgenTidy/Model/MainSection.swift`.
 

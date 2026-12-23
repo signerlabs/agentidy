@@ -8,15 +8,15 @@ struct ReviewView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack(spacing: Metrics.medium) {
+            HStack {
                 Button("Overview", systemImage: "chevron.left", action: store.closeReview)
                     .buttonStyle(.pill(.quiet))
                     .keyboardShortcut(.cancelAction)
                     .accessibilityIdentifier("checkup.back")
                 Spacer(minLength: 0)
+            }
+            .overlay {
                 CapsulePicker(options: tabs, selection: Binding(get: { tab }, set: store.review), name: "checkup")
-                Spacer(minLength: 0)
-                DemoMenu()
             }
             .padding(.horizontal, Metrics.medium)
             .frame(height: 66)

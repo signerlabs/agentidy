@@ -77,10 +77,6 @@ struct FirstSetupView: View {
         }
         .padding(.horizontal, 56)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .overlay(alignment: .topTrailing) {
-            DemoMenu()
-                .padding(Metrics.medium)
-        }
         .foregroundStyle(.white)
         .environment(\.colorScheme, .dark)
         .onAppear { tools = Set(store.foundTools) }

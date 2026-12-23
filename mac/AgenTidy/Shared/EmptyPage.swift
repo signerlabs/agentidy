@@ -30,10 +30,5 @@ struct EmptyPage<Actions: View>: View {
         .multilineTextAlignment(.center)
         .padding(Metrics.page)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .overlay(alignment: .topTrailing) {
-            DemoMenu()
-                .padding(.horizontal, Metrics.page)
-                .padding(.vertical, 28)
-        }
     }
 }
