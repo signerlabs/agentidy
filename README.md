@@ -1,10 +1,10 @@
 # CarryMind
 
-**Teach AI how you work once, then take it to every AI tool and every computer you use.**
+**Get your AI tools set up properly, without learning their configuration.**
 
-CarryMind is an open-source desktop app for managing your personal AI setup: the rules, skills and tool connections (MCP servers) that Claude Code, Codex and similar tools read. It is planned as a native app for macOS and Windows.
+CarryMind is an open-source desktop app that scans your computer for AI tools such as Claude Code and Codex, checks how their rules, skills, MCP servers and plugins are set up, and suggests what to fix. It then recommends skills, MCP servers and plugins that suit how you work. It is planned as a native app for macOS and Windows.
 
-> **Status: planning.** This repository has no code or downloads yet. This README describes what we intend to build, and the scope of the first release is not final.
+> **Status: early prototype.** [`mac/`](mac) holds a clickable mock of the Mac app that runs on sample data. It does not scan or change anything on your computer, and there are no downloads yet. The rest of this README describes what we intend to build, and the scope of the first release is not final.
 
 ## Why
 
@@ -18,26 +18,55 @@ AI tools can already read rules, call skills and connect to outside services. Ke
 
 | | |
 |---|---|
-| **Guided setup** | Answer a few plain questions and get a first set of rules. No configuration files to learn. |
-| **Import** | Scan the setup you already have, read-only at first, and see where each rule comes from and which projects it applies to. |
-| **One edit, several tools** | Change a rule once, choose which tools it goes to, and see what cannot be carried over. |
-| **Cleanup** | Find duplicates, conflicts, broken links and outdated rules, with the evidence for each. You decide what to keep, pause or archive. |
-| **Restore on a new computer** | Sign in, get your setup back, and see what still needs a login, a missing dependency or a project folder. |
+| **Scan** | Find which AI tools are installed and where each one keeps its rules, skills, MCP servers and plugins. |
+| **Checkup** | See what is misplaced, duplicated, conflicting, broken or outdated. Each finding shows the file, the original text and the reason. |
+| **Suggestions** | Get specific changes based on our templates and each vendor's documentation. Apply them once you agree. |
+| **Recommendations** | Get a short list of skills, MCP servers and plugins picked for your setup, with the reason and source for each. Install or remove them in one click. |
+| **First setup** | Nothing to check yet? Answer a few questions and get a first set of rules. No configuration files to learn. |
+| **New computer** | Sign in on a new computer and CarryMind asks whether to bring your setup over. |
 
 You keep working in the tools you already use. CarryMind looks after their configuration and does not replace them.
 
+## Two ways to use it
+
+Finding your tools and checking for missing files or exact duplicates happens on your computer. Judging whether a rule is clear, outdated or in conflict needs a language model, and there will be two ways to provide one:
+
+| | Your own API key | Sign in |
+|---|---|---|
+| **Model** | Claude, OpenAI or Gemini, with your key | Provided by us. The scan is planned to be free in the first release, for a limited number of accounts. |
+| **Where your setup is stored** | On your computer only | On your computer and in our sync service |
+| **What leaves your computer** | The files you choose to check, sent to the provider you picked | The files you choose to check, and the setup you sync |
+| **New computer** | Not included | Included |
+
+CarryMind syncs only AI tool configuration. It does not sync your work, such as code repositories, documents or videos.
+
 ## Design principles
 
-- **Preview before writing.** Every change is shown as a diff, and nothing is written until you approve it.
-- **Everything can be undone.** A snapshot is taken before each change.
-- **Your own edits stay yours.** Handwritten sections and existing symlinks are preserved.
+- **It works on your real files.** Once you agree to a change, CarryMind edits or overwrites the configuration files your tools already read. If you stop using it, those files stay where they are and keep working.
+- **Everything can be undone.** A snapshot is taken before each change, so you can see what changed and go back.
+- **No scare tactics.** Findings come with evidence, and a healthy setup is reported as healthy.
+- **Clear about sync.** Sync is only for signed-in users and runs on a service we host. It is not end-to-end encrypted, so the server can read what you sync. The apps are open source; the sync service is not.
+- **You see what gets installed.** Before installing a recommendation, CarryMind shows where it comes from and what it will run on your computer.
 - **Honest status.** "Copied", "recognized by the tool" and "tested" are different things and are shown separately.
 - **Secrets are not ordinary settings.** Tokens and login sessions are kept apart from the configuration that syncs.
-- **Native and small.** Each app follows the conventions of its own system, and the installer stays small.
+- **Native.** Each app is built with its own system's interface framework and follows its conventions.
 
 ## Supported tools
 
-We are looking at Claude Code, Codex, and Google's Gemini CLI and Antigravity. The list for the first release has not been decided.
+The first release is planned to support Claude Code, Codex and Google's Gemini tools. More will follow. Which Gemini apps are covered first, Antigravity or Gemini CLI, has not been decided.
+
+## Try the Mac mock
+
+You need macOS 15 or later and Xcode 27.
+
+1. Open `mac/CarryMind.xcodeproj` and run the `CarryMind` scheme.
+2. Use the **Demo** menu to switch between three starting points: someone with a lot set up, someone new to AI tools, and an existing user on a new Mac.
+
+Every file, finding and catalog item in the mock is invented. Sign-in accepts any email and any code, and nothing you type is saved or sent. Please don't enter a real API key.
+
+The Xcode project is generated from `mac/project.yml` with [XcodeGen](https://github.com/yonaskolb/XcodeGen). Run `xcodegen generate` in `mac/` after adding or removing files.
+
+The 3D pictures are rendered with [Blender](https://www.blender.org) from `mac/Art/render.py`, then cropped for the asset catalog.
 
 ## Contributing
 
@@ -48,6 +77,8 @@ Everything in this repository is written in English, including code comments, co
 ## License
 
 [MIT](LICENSE)
+
+Product names and icons, including those of Claude, Codex and Gemini, belong to their owners. They are used here only to identify the tools and are not covered by the MIT license. CarryMind is not affiliated with Anthropic, OpenAI or Google.
 
 ---
 

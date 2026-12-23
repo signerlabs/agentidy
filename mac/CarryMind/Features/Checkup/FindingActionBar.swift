@@ -1,0 +1,75 @@
+import SwiftUI
+
+/// Floats over the bottom of the detail page.
+struct FindingActionBar: View {
+    let finding: Finding
+    let option: FixOption?
+
+    @Environment(AppStore.self) private var store
+
+    var body: some View {
+        HStack(spacing: Metrics.small) {
+            switch store.state(of: finding) {
+            case .open:
+                ViewThatFits(in: .horizontal) {
+                    Text("CarryMind keeps a copy first, so you can undo this.")
+                    Text("You can undo this.")
+                }
+                .foregroundStyle(.secondary)
+                Spacer(minLength: Metrics.small)
+                Button("Leave It") { store.skip(finding) }
+                    .accessibilityIdentifier("finding.skip")
+                Button("Fix It", action: fix)
+                    .buttonStyle(.pill(.primary))
+                    .keyboardShortcut(.defaultAction)
+                    .disabled(option == nil)
+                    .accessibilityIdentifier("finding.fix")
+            case .fixed:
+                Label("Fixed", systemImage: "checkmark.circle.fill")
+                    .fontWeight(.semibold)
+                    .foregroundStyle(.tint)
+                Spacer()
+                closedButtons(reopenTitle: "Undo")
+            case .skipped:
+                Label("Left as it is", systemImage: "minus.circle.fill")
+                    .foregroundStyle(.secondary)
+                Spacer()
+                closedButtons(reopenTitle: "Look Again")
+            }
+        }
+        .lineLimit(1)
+        .buttonStyle(.pill(.quiet))
+        .transaction { $0.animation = nil }
+        .padding(.leading, 20)
+        .padding(.trailing, 9)
+        .frame(height: 56)
+        .background {
+            Capsule()
+                .fill(Color(.raised))
+                .shadow(color: .black.opacity(0.16), radius: 16, y: 5)
+        }
+        .overlay { Capsule().strokeBorder(.primary.opacity(0.08), lineWidth: 1) }
+        .frame(maxWidth: Metrics.readingWidth)
+        .padding(.horizontal, 24)
+        .padding(.bottom, 18)
+        .padding(.top, 10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background {
+            LinearGradient(colors: [Color(.panel).opacity(0), Color(.panel)], startPoint: .top, endPoint: .center)
+        }
+    }
+
+    @ViewBuilder
+    private func closedButtons(reopenTitle: String) -> some View {
+        Button(reopenTitle) { store.reopen(finding) }
+            .accessibilityIdentifier("finding.undo")
+        Button(store.openFindings.isEmpty ? "Finish" : "Next", action: store.selectNextOpenFinding)
+            .buttonStyle(.pill(.primary))
+            .keyboardShortcut(.defaultAction)
+            .accessibilityIdentifier("finding.next")
+    }
+
+    private func fix() {
+        if let option { store.apply(option, to: finding) }
+    }
+}
