@@ -16,7 +16,7 @@ struct ToolStatusTile: View {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(tool.name)
                         .font(.itemTitle)
-                    Text(count > 0 ? "\(count) to fix" : store.hasSetup ? "Looks good" : "Nothing set up")
+                    Text(count > 0 ? "\(count) to fix" : store.hasSetup ? "All good" : "Nothing set up")
                         .font(.system(size: 14))
                         .foregroundStyle(count == 0 && store.hasSetup ? Color.mint : .white.opacity(0.78))
                         .contentTransition(.numericText())
@@ -30,7 +30,7 @@ struct ToolStatusTile: View {
                         } else {
                             Image(systemName: install.place.symbol)
                         }
-                        Text(install.version ?? "version unknown")
+                        Text(install.version ?? "—")
                             .foregroundStyle(.white.opacity(0.9))
                     }
                     .accessibilityElement(children: .ignore)

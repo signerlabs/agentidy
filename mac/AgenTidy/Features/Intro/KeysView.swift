@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Four keys, one per kind of configuration, with the tools found around them.
+/// Four keys, one per kind of configuration, with the tools around them.
 struct KeysView: View {
     let lit: Set<AssetKind>
     let active: AssetKind?
@@ -36,7 +36,7 @@ struct KeysView: View {
             .position(x: proxy.size.width / 2, y: proxy.size.height / 2)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(tools.isEmpty ? "Rules, skills, MCP servers and plugins" : "Found \(tools.map(\.name).formatted())")
+        .accessibilityLabel(tools.isEmpty ? "Rules, skills, MCP servers and plugins" : tools.map(\.name).formatted())
     }
 
     private func place(of tool: AITool) -> UnitPoint {

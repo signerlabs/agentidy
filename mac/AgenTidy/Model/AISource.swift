@@ -8,8 +8,8 @@ enum AISource: Equatable {
 
     var title: String {
         switch self {
-        case .none: "AI check is off"
-        case .account: "Free AI check"
+        case .none: "Off"
+        case .account: "AgenTidy, free"
         case .apiKey(let provider): "\(provider.name) API key"
         }
     }

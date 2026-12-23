@@ -15,8 +15,8 @@ struct SignInForm: View {
 
     var body: some View {
         SheetFrame(
-            title: hasSentCode ? "Check your email" : "Sign in or create an account",
-            subtitle: hasSentCode ? "Enter the 6-digit code we sent to \(email)." : "We’ll email you a code. There’s no password to remember.",
+            title: hasSentCode ? "Enter your code" : "Sign in with email",
+            subtitle: hasSentCode ? "We sent 6 digits to \(email)." : "We’ll email you a code. New here? This creates your account.",
             width: 480
         ) {
             if hasSentCode {
@@ -31,7 +31,7 @@ struct SignInForm: View {
                     .focused($focusedField, equals: .email)
                     .accessibilityIdentifier("signIn.email")
             }
-            Label("This is a mock. Any email and any code will do. No email is sent.", systemImage: "theatermasks")
+            Label("Mock. Any email and any code will do.", systemImage: "theatermasks")
                 .font(.detail)
                 .foregroundStyle(.secondary)
         } actions: {

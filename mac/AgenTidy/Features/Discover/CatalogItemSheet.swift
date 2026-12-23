@@ -41,7 +41,7 @@ struct CatalogItemSheet: View {
                 Text("What it can do on this Mac")
                     .font(.itemTitle)
                 if item.runs.isEmpty {
-                    Text("It’s only text for your AI to follow. It doesn’t run any program by itself.")
+                    Text("It’s only text for your agent to follow. It doesn’t run any program by itself.")
                 } else {
                     ForEach(item.access, id: \.self) { Label($0, systemImage: "arrow.turn.down.right") }
                     Text("It runs this command:")

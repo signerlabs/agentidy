@@ -12,8 +12,8 @@ struct NewDeviceSheet: View {
         switch phase {
         case .offer:
             SheetFrame(
-                title: "This is a new Mac. Bring your setup over?",
-                subtitle: "Your last sync was from Studio Mac, yesterday at 6:12 PM."
+                title: "Restore your setup?",
+                subtitle: "Last synced from Studio Mac, yesterday at 6:12 PM. It will work in \(agents) on this Mac."
             ) {
                 HStack(spacing: 10) {
                     ForEach(AssetKind.allCases) { kind in
@@ -33,7 +33,7 @@ struct NewDeviceSheet: View {
                     }
                 }
                 VStack(alignment: .leading, spacing: Metrics.small) {
-                    Toggle("Include the ones that run programs on this Mac", isOn: $allowsCommands)
+                    Toggle("Allow these to run on this Mac", isOn: $allowsCommands)
                         .bold()
                     VStack(alignment: .leading, spacing: Metrics.tiny) {
                         Text("npx -y @notionhq/notion-mcp-server")
@@ -45,13 +45,11 @@ struct NewDeviceSheet: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .card(10)
                 }
-                Text("Documents, videos and code aren’t included.")
-                    .foregroundStyle(.secondary)
             } actions: {
                 Spacer()
                 Button("Not Now", role: .cancel) { dismiss() }
                     .keyboardShortcut(.cancelAction)
-                Button("Bring It Over", action: restore)
+                Button("Restore", action: restore)
                     .buttonStyle(.pill(.primary))
                     .keyboardShortcut(.defaultAction)
                     .accessibilityIdentifier("newDevice.restore")
@@ -59,23 +57,24 @@ struct NewDeviceSheet: View {
         case .working:
             VStack(spacing: Metrics.medium) {
                 ProgressView()
-                Text("Setting up Claude Code and Codex…")
+                Text("Restoring…")
+                    .font(.sectionTitle)
+                Text("Adding your setup to \(agents).")
+                    .foregroundStyle(.secondary)
             }
             .font(.content)
             .frame(width: 580, height: 260)
             .background(Color(.panel))
         case .done:
-            SheetFrame(title: "Your setup is here", subtitle: "Claude Code and Codex will use it from the next conversation.") {
-                Label("Rules and skills are in place", systemImage: "checkmark.circle.fill")
-                Text("Two things need you")
+            SheetFrame(title: "Setup restored", subtitle: "\(agents) will use it from your next conversation.") {
+                Text("Still to do")
                     .font(.itemTitle)
-                    .padding(.top, Metrics.tiny)
                 if allowsCommands {
-                    Label("Sign in to Notion again. Sign-ins don’t travel between computers.", systemImage: "person.badge.key")
+                    Label("Sign in to Notion", systemImage: "person.badge.key")
                 } else {
-                    Label("Notion and Figma were left out, as you asked. You can add them later.", systemImage: "powerplug")
+                    Label("Add Notion and Figma", systemImage: "powerplug")
                 }
-                Label("The shop-site project isn’t on this Mac. Its rules will wait until you add it.", systemImage: "folder.badge.questionmark")
+                Label("Copy the shop-site project to this Mac", systemImage: "folder.badge.questionmark")
             } actions: {
                 Spacer()
                 Button("Done", action: finish)
@@ -85,6 +84,8 @@ struct NewDeviceSheet: View {
             }
         }
     }
+
+    private var agents: String { store.foundTools.map(\.name).formatted() }
 
     private func restore() {
         phase = .working

@@ -1,6 +1,6 @@
 import Foundation
 
-/// The AI tools the first release looks at.
+/// The agents the first release looks at.
 enum AITool: String, CaseIterable, Identifiable {
     case claude, codex, gemini
 

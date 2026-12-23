@@ -52,9 +52,9 @@ struct CheckupOverview: View {
                     .font(.system(size: 42, weight: .bold))
                     .contentTransition(.numericText())
                     .accessibilityAddTraits(.isHeader)
-                Text(summary)
+                Text(subtitle)
                     .font(.reading)
-                    .foregroundStyle(.white.opacity(0.8))
+                    .foregroundStyle(.white.opacity(0.82))
             }
             .padding(.top, 26)
             Spacer(minLength: Metrics.medium)
@@ -66,7 +66,7 @@ struct CheckupOverview: View {
                     DemoMenu()
                 }
                 if store.simpleFixes.count > 1 {
-                    Button("Fix \(store.simpleFixes.count) Simple Ones…") { store.sheet = .fixAll }
+                    Button("Auto-Fix \(store.simpleFixes.count)…") { store.sheet = .fixAll }
                         .buttonStyle(.pill(.light, isLarge: true))
                         .accessibilityIdentifier("checkup.fixAll")
                 }
@@ -75,18 +75,24 @@ struct CheckupOverview: View {
     }
 
     private var title: String {
-        if !store.hasSetup { return "Nothing to check yet" }
+        if !store.hasSetup { return "Nothing set up yet" }
         return switch store.openFindings.count {
-        case 0: store.visibleFindings.isEmpty ? "Nothing to fix" : "Everything looks good"
+        case 0: "All good"
         case 1: "1 thing to fix"
         default: "\(store.openFindings.count) things to fix"
         }
     }
 
-    private var summary: String {
-        if !store.hasSetup { return "\(store.foundTools.count) AI tools, with nothing set up in them." }
-        let kinds = "\(store.foundTools.count) AI tools, using \(store.setupItems.count) rules, skills, servers and plugins."
-        return store.closedFindings.isEmpty || isDone ? kinds : "\(store.closedFindings.count) done. " + kinds
+    private var subtitle: String {
+        if !store.hasSetup { return "Your agents have no rules or skills to check." }
+        if isDone { return "Your agents are in good shape. Scan again after you change something." }
+        let simple = store.simpleFixes.count
+        let rest = store.openFindings.count - simple
+        if simple + rest == 1 { return simple == 1 ? "This one can be fixed for you." : "This one needs your call." }
+        let fixable = "\(simple) can be fixed for you."
+        let needsYou = rest == 1 ? "1 needs your call." : "\(rest) need your call."
+        if simple == 0 { return needsYou }
+        return rest == 0 ? fixable : fixable + " " + needsYou
     }
 
     private func arrival(_ order: Int) -> Arrival {

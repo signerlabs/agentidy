@@ -29,36 +29,36 @@ struct AISetupSheet: View {
     }
 
     private var chooseStep: some View {
-        SheetFrame(title: "Which AI should do the check?", subtitle: "It reads your rules and tells you which are unclear, out of date or in conflict.") {
+        SheetFrame(title: "Choose an AI", subtitle: "It reads your rules and points out what’s unclear, outdated or in conflict.") {
             if store.freeSpotsTaken {
-                AIChoiceRow(symbol: "person.crop.circle.badge.clock", title: "Use ours for free", detail: "All 100 free spots are taken. Leave your email and we’ll tell you when more open.") {
+                AIChoiceRow(symbol: "person.crop.circle.badge.clock", title: "AgenTidy", detail: "All 100 free spots are taken") {
                     step = .waitlist
                 }
                 .accessibilityIdentifier("ai.waitlist")
             } else {
-                AIChoiceRow(symbol: "person.crop.circle", title: "Use ours for free", detail: "Sign in, and there’s nothing else to set up. 37 of 100 free spots left.") {
+                AIChoiceRow(symbol: "person.crop.circle", title: "AgenTidy", detail: "Free. 37 of 100 spots left") {
                     if store.isSignedIn { useAccount() } else { step = .signIn }
                 }
                 .accessibilityIdentifier("ai.account")
             }
-            AIChoiceRow(symbol: "key", title: "Use my own API key", detail: "Claude, OpenAI or Gemini. No account needed, and no limit from us.") {
+            AIChoiceRow(symbol: "key", title: "My API key", detail: "Claude, OpenAI or Gemini") {
                 step = .apiKey
             }
             .accessibilityIdentifier("ai.key")
         } actions: {
             Spacer()
-            Button("Not Now", role: .cancel) { dismiss() }
+            Button("Cancel", role: .cancel) { dismiss() }
                 .keyboardShortcut(.cancelAction)
         }
     }
 
     private var apiKeyStep: some View {
-        SheetFrame(title: "Use your own API key", subtitle: "Your key stays in this Mac’s Keychain. It never syncs.") {
+        SheetFrame(title: "Add your API key", subtitle: "It stays in this Mac’s Keychain. The provider bills you for what you use.") {
             CapsulePicker(options: APIProvider.allCases.map { CapsuleOption(value: $0, title: $0.name) }, selection: $provider, name: "ai.provider")
             SecureField("\(provider.name) API key", text: $key)
                 .largeField()
                 .accessibilityIdentifier("ai.keyField")
-            Label("This is a mock. Type anything here, not a real key. Nothing is saved or sent.", systemImage: "theatermasks")
+            Label("Mock. Don’t enter a real key.", systemImage: "theatermasks")
                 .font(.detail)
                 .foregroundStyle(.secondary)
         } actions: {
@@ -77,7 +77,7 @@ struct AISetupSheet: View {
     }
 
     private var confirmStep: some View {
-        SheetFrame(title: "These files will be read by AI", subtitle: recipient) {
+        SheetFrame(title: "Send these files?", subtitle: recipient) {
             VStack(alignment: .leading, spacing: 11) {
                 ForEach(files, id: \.self) { file in
                     Toggle(isOn: $sentFiles[contains: file]) {
@@ -86,13 +86,13 @@ struct AISetupSheet: View {
                     }
                 }
             }
-            Label("Keys and passwords are blanked out on this Mac before anything is sent.", systemImage: "eye.slash")
+            Label("Keys and passwords are removed first", systemImage: "eye.slash")
                 .foregroundStyle(.secondary)
         } actions: {
             Spacer()
             Button("Cancel", role: .cancel) { dismiss() }
                 .keyboardShortcut(.cancelAction)
-            Button("Start the Check", action: store.runAICheck)
+            Button("Send", action: store.runAICheck)
                 .buttonStyle(.pill(.primary))
                 .keyboardShortcut(.defaultAction)
                 .disabled(sentFiles.isEmpty)
@@ -102,15 +102,15 @@ struct AISetupSheet: View {
 
     private var waitlistStep: some View {
         SheetFrame(
-            title: hasJoinedWaitlist ? "You’re on the list" : "Join the waiting list",
+            title: hasJoinedWaitlist ? "You’re on the list" : "Join the waitlist",
             subtitle: hasJoinedWaitlist
-                ? "We’ll email you when a spot opens. Until then you can still fix what the scan found."
-                : "We’ll email you once, when a free spot opens."
+                ? "We’ll email you when a spot opens. Until then, use your own API key."
+                : "All 100 free spots are taken. We’ll email you when one opens."
         ) {
             if !hasJoinedWaitlist {
                 TextField("Email", text: $waitlistEmail, prompt: Text("you@example.com"))
                     .largeField()
-                Label("This is a mock. The address goes nowhere.", systemImage: "theatermasks")
+                Label("Mock. Nothing is sent.", systemImage: "theatermasks")
                     .font(.detail)
                     .foregroundStyle(.secondary)
             }
@@ -138,8 +138,8 @@ struct AISetupSheet: View {
 
     private var recipient: String {
         switch store.aiSource {
-        case .apiKey(let provider): "They go straight from this Mac to \(provider.company), using your key."
-        default: "They go through AgenTidy’s server to the AI model. You don’t need a key."
+        case .apiKey(let provider): "They go straight to \(provider.company), using your key."
+        default: "They go through AgenTidy’s server to an AI model."
         }
     }
 

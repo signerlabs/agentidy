@@ -8,16 +8,7 @@ enum FindingGroup: String, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .broken: "Not working"
-        case .conflict: "Your tools disagree"
-        case .tidy: "Worth tidying"
-        }
-    }
-
-    /// Fits in a tab.
-    var shortTitle: String {
-        switch self {
-        case .broken: "Not working"
-        case .conflict: "Disagree"
+        case .conflict: "Conflicts"
         case .tidy: "Tidy up"
         }
     }

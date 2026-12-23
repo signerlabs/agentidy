@@ -13,7 +13,7 @@ struct DemoMenu: View {
         .buttonStyle(.pill(.quiet))
         .labelStyle(.titleAndIcon)
         .fixedSize()
-        .help("This is a mock with sample data. Pick a starting point.")
+        .help("Sample data")
         .accessibilityIdentifier("demo.menu")
     }
 }

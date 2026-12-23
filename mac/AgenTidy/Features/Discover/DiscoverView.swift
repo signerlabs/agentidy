@@ -10,7 +10,7 @@ struct DiscoverView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            PageHeader(title: "Discover", subtitle: "Skills, MCP servers and plugins for your tools") { searchField }
+            PageHeader(title: "Discover", subtitle: "Skills, MCP servers and plugins for your agents") { searchField }
             ScrollView {
                 VStack(alignment: .leading, spacing: 34) {
                     if isBrowsing, !store.picks.isEmpty {

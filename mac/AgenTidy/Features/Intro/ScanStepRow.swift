@@ -23,7 +23,7 @@ struct ScanStepRow: View {
             }
             .font(.system(size: 21))
             .frame(width: 24, height: 24)
-            Text(isDone ? step.doneTitle : step.title)
+            Text(step.title)
                 .opacity(isDone || isCurrent ? 1 : 0.5)
             Spacer()
             if isDone {

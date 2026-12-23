@@ -36,11 +36,11 @@ struct FindingDetail: View {
                     }
                 }
 
-                section("What’s there now") {
+                section("Now") {
                     ForEach(finding.evidence) { EvidenceRow(evidence: $0) }
                 }
 
-                section(finding.needsDecision ? "Which do you want?" : "Suggested change") {
+                section(finding.needsDecision ? "Choose one" : "Fix") {
                     if finding.needsDecision {
                         ForEach(finding.options) { option in
                             FixOptionRow(option: option, isChosen: option.id == chosenOptionID, isLocked: !isOpen) {

@@ -24,7 +24,7 @@ struct FindingRow: View {
                         ForEach(finding.tools) { ToolBadge(tool: $0, size: 22) }
                         tag
                         if finding.needsAI, state == .open {
-                            Tag(title: "Found by AI", symbol: "sparkles", color: .violet)
+                            Tag(title: "AI", symbol: "sparkles", color: .violet)
                         }
                     }
                 }
@@ -68,7 +68,7 @@ struct FindingRow: View {
                 Tag(title: finding.kind.name)
             }
         case .fixed: Tag(title: "Fixed", color: .mint)
-        case .skipped: Tag(title: "Left as it is")
+        case .skipped: Tag(title: "Skipped")
         }
     }
 

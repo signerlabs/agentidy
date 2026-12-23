@@ -12,25 +12,30 @@ struct FirstSetupView: View {
         HStack(spacing: 44) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 32) {
-                    Text("Four quick questions")
-                        .font(.system(size: 40, weight: .bold))
-                        .accessibilityAddTraits(.isHeader)
-                    question("What do you mostly use AI for?") {
+                    VStack(alignment: .leading, spacing: Metrics.small) {
+                        Text("About you")
+                            .font(.system(size: 40, weight: .bold))
+                            .accessibilityAddTraits(.isHeader)
+                        Text("Your answers become the rules your agents follow.")
+                            .font(.reading)
+                            .foregroundStyle(.white.opacity(0.82))
+                    }
+                    question("I use my agent for") {
                         ForEach(FirstSetupAnswers.Work.allCases) { work in
                             choice(work.rawValue, isOn: answers.work.contains(work)) { answers.work.formSymmetricDifference([work]) }
                         }
                     }
-                    question("Which language should it reply in?") {
+                    question("Reply in") {
                         ForEach(languages, id: \.self) { language in
                             choice(language, isOn: answers.language == language) { answers.language = language }
                         }
                     }
-                    question("How do you like your answers?") {
+                    question("Keep answers") {
                         ForEach(FirstSetupAnswers.Style.allCases) { style in
                             choice(style.rawValue, isOn: answers.style == style) { answers.style = style }
                         }
                     }
-                    question("What must it ask you about first?") {
+                    question("Ask me before") {
                         ForEach(FirstSetupAnswers.Boundary.allCases) { boundary in
                             choice(boundary.rawValue, isOn: answers.boundaries.contains(boundary)) { answers.boundaries.formSymmetricDifference([boundary]) }
                         }
@@ -46,19 +51,21 @@ struct FirstSetupView: View {
             VStack(alignment: .leading, spacing: 20) {
                 paper
                 HStack(spacing: Metrics.small) {
-                    Text("Use it in")
-                        .foregroundStyle(.white.opacity(0.8))
-                        .padding(.trailing, Metrics.tiny)
                     ForEach(store.foundTools) { tool in
                         choice(tool.name, isOn: tools.contains(tool)) { tools.formSymmetricDifference([tool]) }
                     }
                 }
                 HStack(spacing: Metrics.small) {
-                    Button("Save My Rules") { store.saveFirstSetup(answers, for: tools) }
-                        .buttonStyle(.pill(.light, isLarge: true))
-                        .keyboardShortcut(.defaultAction)
-                        .disabled(tools.isEmpty)
-                        .accessibilityIdentifier("firstSetup.save")
+                    Button {
+                        store.saveFirstSetup(answers, for: tools)
+                    } label: {
+                        Text("Save")
+                            .frame(minWidth: 92)
+                    }
+                    .buttonStyle(.pill(.light, isLarge: true))
+                    .keyboardShortcut(.defaultAction)
+                    .disabled(tools.isEmpty)
+                    .accessibilityIdentifier("firstSetup.save")
                     Button("Skip", action: store.openResults)
                         .buttonStyle(.pill(.quiet, isLarge: true))
                         .accessibilityIdentifier("firstSetup.skip")
@@ -81,12 +88,6 @@ struct FirstSetupView: View {
 
     private var paper: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("This is what your AI will read")
-                .fontWeight(.medium)
-                .foregroundStyle(.black.opacity(0.55))
-                .padding(.horizontal, 28)
-                .padding(.top, 24)
-                .padding(.bottom, 6)
             ScrollView {
                 Text(styledRules)
                     .lineSpacing(6)
@@ -94,8 +95,7 @@ struct FirstSetupView: View {
                     .contentTransition(.opacity)
                     .animation(.smooth(duration: 0.2), value: answers)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 28)
-                    .padding(.vertical, 14)
+                    .padding(28)
             }
         }
         .foregroundStyle(.black.opacity(0.85))

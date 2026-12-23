@@ -6,25 +6,23 @@ struct SyncView: View {
     var body: some View {
         if let email = store.accountEmail {
             VStack(spacing: 0) {
-                PageHeader(title: "Sync", subtitle: "On for \(email)") {
+                PageHeader(title: "Sync", subtitle: "Signed in as \(email). Sign in on another computer to use the same setup.") {
                     Button("Sign Out", action: store.signOut)
                         .buttonStyle(.pill(.quiet))
                         .accessibilityIdentifier("sync.signOut")
                 }
                 ScrollView {
                     VStack(alignment: .leading, spacing: 34) {
-                        section("Your computers") {
+                        section("Computers") {
                             ForEach(store.devices) { deviceRow($0) }
-                            if store.scenario == .newMac, !store.hasRestored { restoreRow }
+                            if store.hasSetupInCloud { restoreRow }
                         }
                         section("What syncs") {
                             LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible())], spacing: 12) {
                                 ForEach(AssetKind.allCases) { kindCard($0) }
                             }
-                            Text("Your documents, videos and code never sync. Neither do passwords, keys or sign-ins. What you sync is stored on our servers, and it isn’t end-to-end encrypted.")
-                                .lineSpacing(3)
+                            Text("Documents, keys and passwords never sync. Not end-to-end encrypted.")
                                 .foregroundStyle(.secondary)
-                                .frame(maxWidth: Metrics.readingWidth, alignment: .leading)
                                 .padding(.top, Metrics.tiny)
                         }
                     }
@@ -36,10 +34,10 @@ struct SyncView: View {
         } else {
             EmptyPage(
                 art: "Art/cloud",
-                title: "Take your setup to any computer",
-                message: "Sign in and your rules, skills, servers and plugins follow you to your next Mac. Your documents, videos and code stay where they are."
+                title: "Your setup on every computer",
+                message: "Sign in and your rules, skills, MCP servers and plugins follow you. Your documents stay where they are."
             ) {
-                Button("Sign In…") { store.sheet = .signIn }
+                Button("Sign In") { store.sheet = .signIn }
                     .buttonStyle(.pill(.primary, isLarge: true))
                     .accessibilityIdentifier("sync.signIn")
             }
@@ -74,9 +72,10 @@ struct SyncView: View {
 
     private var restoreRow: some View {
         HStack(spacing: Metrics.medium) {
-            Text("Your setup from Studio Mac isn’t on this Mac yet.")
+            Text("Setup from Studio Mac")
+                .font(.itemTitle)
             Spacer(minLength: Metrics.medium)
-            Button("Bring It Over…") { store.sheet = .newDevice }
+            Button("Restore…") { store.sheet = .newDevice }
                 .buttonStyle(.pill(.primary))
                 .accessibilityIdentifier("sync.restore")
         }

@@ -13,11 +13,11 @@ enum SampleFindings {
                 Evidence(tool: .codex, path: "~/.codex/config.toml", line: 31, quote: "command = \"notion-mcp\""),
                 Evidence(tool: .claude, path: "~/.claude.json", quote: "\"command\": \"npx\", \"args\": [\"-y\", \"@notionhq/notion-mcp-server\"]")
             ],
-            why: "Codex tries to run a program called notion-mcp, and this Mac doesn’t have it. Claude Code starts the same server another way, and that one works.",
-            sourceTitle: "Codex documentation: MCP",
+            why: "This Mac doesn’t have notion-mcp. The command in Claude Code works.",
+            sourceTitle: "Codex docs",
             sourceURL: URL(string: "https://developers.openai.com/codex/mcp"),
             options: [
-                FixOption(id: "fix", title: "Use the command that works in Claude Code", changes: [
+                FixOption(id: "fix", title: "Use Claude Code’s Notion command", changes: [
                     FileChange(path: "~/.codex/config.toml", lines: DiffLine.parse("""
                      [mcp_servers.notion]
                     -command = "notion-mcp"
@@ -32,13 +32,13 @@ enum SampleFindings {
             group: .broken,
             kind: .rules,
             tools: [.claude],
-            title: "Claude Code skips one of your rule files",
+            title: "Claude Code skips a rule file",
             evidence: [
                 Evidence(path: "~/Projects/newsletter/AGENTS.md", quote: "Every issue has four parts: lead, story, tools, sign-off."),
-                Evidence(tool: .claude, path: "~/Projects/newsletter/CLAUDE.md", quote: "The only rule file Claude Code reads in this folder")
+                Evidence(tool: .claude, path: "~/Projects/newsletter/CLAUDE.md", quote: "Thank the writer first, then explain the edit.")
             ],
-            why: "When a folder has both files, Claude Code reads CLAUDE.md and leaves AGENTS.md out. It has never seen your four-part format, but Codex has.",
-            sourceTitle: "Claude Code documentation: Memory",
+            why: "When a folder has both files, it only reads CLAUDE.md.",
+            sourceTitle: "Claude Code docs",
             sourceURL: URL(string: "https://code.claude.com/docs/en/memory"),
             options: [
                 FixOption(id: "fix", title: "Point CLAUDE.md to AGENTS.md", changes: [
@@ -56,15 +56,15 @@ enum SampleFindings {
             group: .broken,
             kind: .skill,
             tools: [.gemini],
-            title: "Two skills are in a folder the Gemini app doesn’t read",
+            title: "Gemini can’t find two skills",
             evidence: [
                 Evidence(tool: .gemini, path: "~/.gemini/skills/", quote: "weekly-report, meeting-notes")
             ],
-            why: "This was the right place for the older Gemini CLI. The Antigravity app looks in a different folder, so these two skills never show up there.",
-            sourceTitle: "Antigravity documentation: Skills",
+            why: "They’re still in the old Gemini CLI folder.",
+            sourceTitle: "Antigravity docs",
             sourceURL: URL(string: "https://antigravity.google/docs/skills"),
             options: [
-                FixOption(id: "fix", title: "Move both skills to the shared folder", changes: [
+                FixOption(id: "fix", title: "Move two Gemini skills", changes: [
                     FileChange(path: "~/.gemini/config/skills/", lines: DiffLine.parse("""
                     -~/.gemini/skills/weekly-report
                     -~/.gemini/skills/meeting-notes
@@ -79,27 +79,27 @@ enum SampleFindings {
             group: .conflict,
             kind: .rules,
             tools: [.claude, .codex],
-            title: "Which language to write in",
+            title: "English or Spanish?",
             evidence: [
                 Evidence(tool: .claude, path: "~/.claude/CLAUDE.md", line: 12, quote: "Write everything we publish in English."),
                 Evidence(tool: .codex, path: "~/.codex/AGENTS.md", line: 8, quote: "Write in Spanish unless I ask for English.")
             ],
-            why: "The same request gives you an English draft in one tool and a Spanish draft in the other. Only you know which one is right.",
+            why: "Claude Code and Codex have opposite rules.",
             needsAI: true,
             options: [
-                FixOption(id: "english", title: "Publish in English, everywhere", changes: [
+                FixOption(id: "english", title: "Publish in English", changes: [
                     FileChange(path: "~/.codex/AGENTS.md", lines: DiffLine.parse("""
                     -Write in Spanish unless I ask for English.
                     +Write everything we publish in English.
                     """))
                 ]),
-                FixOption(id: "spanish", title: "Write in Spanish unless I ask, everywhere", changes: [
+                FixOption(id: "spanish", title: "Write in Spanish unless I ask", changes: [
                     FileChange(path: "~/.claude/CLAUDE.md", lines: DiffLine.parse("""
                     -Write everything we publish in English.
                     +Write in Spanish unless I ask for English.
                     """))
                 ]),
-                FixOption(id: "both", title: "Talk to me in Spanish, publish in English", changes: [
+                FixOption(id: "both", title: "Chat in Spanish, publish in English", changes: [
                     FileChange(path: "~/.claude/CLAUDE.md", lines: DiffLine.parse("""
                     -Write everything we publish in English.
                     +Talk to me in Spanish. Write everything we publish in English.
@@ -116,22 +116,22 @@ enum SampleFindings {
             group: .conflict,
             kind: .skill,
             tools: [.claude],
-            title: "Two skills are both called publish-post",
+            title: "Two skills named publish-post",
             evidence: [
                 Evidence(tool: .claude, path: "~/.claude/skills/publish-post", quote: "Used yesterday"),
                 Evidence(tool: .claude, path: "~/Projects/newsletter/.claude/skills/publish-post", quote: "Never used")
             ],
-            why: "When names match, your personal skill wins. The version you made for the newsletter has never run.",
-            sourceTitle: "Claude Code documentation: Skills",
+            why: "Only the personal one ever runs.",
+            sourceTitle: "Claude Code docs",
             sourceURL: URL(string: "https://code.claude.com/docs/en/skills"),
             options: [
-                FixOption(id: "rename", title: "Keep both and rename the newsletter one", changes: [
+                FixOption(id: "rename", title: "Rename the newsletter one", changes: [
                     FileChange(path: "~/Projects/newsletter/.claude/skills/", lines: DiffLine.parse("""
                     -publish-post
                     +publish-newsletter
                     """))
                 ]),
-                FixOption(id: "remove", title: "Keep only the personal one", changes: [
+                FixOption(id: "remove", title: "Remove the newsletter one", changes: [
                     FileChange(path: "~/Projects/newsletter/.claude/skills/", lines: DiffLine.parse("""
                     -publish-post
                     """))
@@ -143,15 +143,15 @@ enum SampleFindings {
             group: .tidy,
             kind: .mcp,
             tools: [.claude],
-            title: "A Notion key is written in a shared file",
+            title: "Notion key in a shared file",
             evidence: [
                 Evidence(tool: .claude, path: "~/Projects/shop-site/.mcp.json", line: 9, quote: "\"NOTION_TOKEN\": \"ntn_••••••••••••\"")
             ],
-            why: "Anyone who gets a copy of this project gets the key too. It can live in your own settings instead, outside the project.",
-            sourceTitle: "Claude Code documentation: MCP",
+            why: "Anyone with a copy of this project gets the key.",
+            sourceTitle: "Claude Code docs",
             sourceURL: URL(string: "https://code.claude.com/docs/en/mcp"),
             options: [
-                FixOption(id: "fix", title: "Move the key out of the project", changes: [
+                FixOption(id: "fix", title: "Move the Notion key out", changes: [
                     FileChange(path: "~/Projects/shop-site/.mcp.json", lines: DiffLine.parse("""
                      "env": {
                     -  "NOTION_TOKEN": "ntn_••••••••••••"
@@ -169,12 +169,12 @@ enum SampleFindings {
             group: .tidy,
             kind: .rules,
             tools: [.claude],
-            title: "A rule points to a file that’s gone",
+            title: "A rule points to a missing file",
             evidence: [
                 Evidence(tool: .claude, path: "~/Projects/newsletter/CLAUDE.md", line: 14, quote: "Follow the tone in @docs/style.md")
             ],
-            why: "There is no docs/style.md. A file called docs/writing-style.md was added on the day the old one disappeared.",
-            sourceTitle: "Claude Code documentation: Memory",
+            why: "docs/style.md is gone. It was probably renamed to writing-style.md.",
+            sourceTitle: "Claude Code docs",
             sourceURL: URL(string: "https://code.claude.com/docs/en/memory"),
             options: [
                 FixOption(id: "fix", title: "Point to writing-style.md", changes: [
@@ -190,12 +190,12 @@ enum SampleFindings {
             group: .tidy,
             kind: .rules,
             tools: [.claude],
-            title: "Your personal rules are too long",
+            title: "Personal rules are too long",
             evidence: [
-                Evidence(tool: .claude, path: "~/.claude/CLAUDE.md", quote: "412 lines. Lines 96 to 281 are a checklist for launching the shop.")
+                Evidence(tool: .claude, path: "~/.claude/CLAUDE.md", quote: "Lines 96–281: shop launch checklist")
             ],
-            why: "Claude Code reads this whole file in every conversation, and its makers suggest staying under 200 lines. The launch checklist only matters when you launch, so it works better as a skill.",
-            sourceTitle: "Claude Code documentation: Memory",
+            why: "Every conversation reads all 412 lines. The docs suggest under 200.",
+            sourceTitle: "Claude Code docs",
             sourceURL: URL(string: "https://code.claude.com/docs/en/memory"),
             needsAI: true,
             options: [
@@ -220,11 +220,11 @@ enum SampleFindings {
             group: .tidy,
             kind: .rules,
             tools: [.claude, .codex],
-            title: "An old rule is slowing things down",
+            title: "An old rule slows things down",
             evidence: [
                 Evidence(tool: .claude, path: "~/.claude/CLAUDE.md", line: 40, quote: "Stop after every file you edit and wait for me to say OK.")
             ],
-            why: "Rules like this helped when older models lost track of long tasks. Your other rule, “Ask me before you publish anything”, stays as it is.",
+            why: "Newer models don’t need to stop after every file.",
             needsAI: true,
             options: [
                 FixOption(id: "fix", title: "Remove this rule", changes: [

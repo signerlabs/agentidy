@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// A page with nothing in it yet: picture, one line, one button.
+/// A page with nothing in it yet: picture, title, a sentence or two, one button.
 struct EmptyPage<Actions: View>: View {
     let art: String
     let title: String
@@ -20,8 +20,10 @@ struct EmptyPage<Actions: View>: View {
                 .font(.pageTitle)
             Text(message)
                 .font(.reading)
+                .lineSpacing(3)
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: 520)
+                .fixedSize(horizontal: false, vertical: true)
             actions
                 .padding(.top, Metrics.small)
         }

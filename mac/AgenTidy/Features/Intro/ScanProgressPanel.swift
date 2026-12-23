@@ -5,8 +5,7 @@ struct ScanProgressPanel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 30) {
-            Text("Looking around…")
-                .font(.hero)
+            IntroHeading(title: "Scanning…", subtitle: "Looking at how your agents are set up. This doesn’t change anything.")
             VStack(alignment: .leading, spacing: 20) {
                 ForEach(ScanStep.allCases) { step in
                     ScanStepRow(

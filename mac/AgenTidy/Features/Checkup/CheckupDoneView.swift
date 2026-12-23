@@ -13,24 +13,23 @@ struct CheckupDoneView: View {
                 .frame(maxHeight: 230)
                 .shadow(color: .black.opacity(0.35), radius: 26, y: 22)
                 .accessibilityHidden(true)
-            Text(message)
-                .font(.system(size: 18))
-                .lineSpacing(3)
-                .foregroundStyle(.white.opacity(0.86))
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: 520)
+            if !store.closedFindings.isEmpty {
+                Text(result)
+                    .font(.system(size: 18))
+                    .foregroundStyle(.white.opacity(0.86))
+            }
             HStack(spacing: Metrics.small) {
                 if store.hasSetup, MainSection.showsDiscover {
-                    Button("See What’s Picked for You") { store.section = .discover }
+                    Button("See Picks") { store.section = .discover }
                         .buttonStyle(.pill(.light, isLarge: true))
                         .accessibilityIdentifier("checkup.toDiscover")
                 } else if !store.hasSetup {
-                    Button("Answer Four Questions") { store.stage = .firstSetup }
+                    Button("Set Up") { store.stage = .firstSetup }
                         .buttonStyle(.pill(.light, isLarge: true))
                         .accessibilityIdentifier("checkup.toFirstSetup")
                 }
                 if !store.closedFindings.isEmpty {
-                    Button("Look Back") { store.review(.all) }
+                    Button("Review") { store.review(.all) }
                         .buttonStyle(.pill(.quiet, isLarge: true))
                         .accessibilityIdentifier("checkup.lookBack")
                 }
@@ -39,15 +38,9 @@ struct CheckupDoneView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    private var message: String {
-        if !store.hasSetup {
-            return "Your tools have no rules or skills to check. Tell them who you are and how you like things done."
-        }
-        if store.visibleFindings.isEmpty {
-            return "Your tools are set up fine. Scan again after you change something or install a new tool."
-        }
+    private var result: String {
         let skipped = store.skippedCount
-        let start = skipped == 0 ? "Everything we found is fixed." : "\(store.visibleFindings.count - skipped) fixed, \(skipped) left as you wanted."
-        return MainSection.showsDiscover ? start + " We also picked a few things that fit how you work." : start
+        let fixed = "\(store.closedFindings.count - skipped) fixed"
+        return skipped == 0 ? fixed : fixed + ", \(skipped) skipped"
     }
 }

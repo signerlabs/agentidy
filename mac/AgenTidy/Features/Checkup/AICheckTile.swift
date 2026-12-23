@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Offers the deeper check, shows it running, then says what it found.
 struct AICheckTile: View {
-    /// Text beside the picture instead of below it.
+    /// Fills the whole row, with a larger picture.
     let isWide: Bool
 
     @Environment(AppStore.self) private var store
@@ -15,19 +15,16 @@ struct AICheckTile: View {
                 .contentTransition(.opacity)
             Spacer(minLength: Metrics.small)
             Text(detail)
-                .font(.system(size: 16))
-                .lineSpacing(3)
+                .lineSpacing(2)
                 .foregroundStyle(.white.opacity(0.86))
-                .frame(maxWidth: isWide ? 460 : 226, alignment: .leading)
+                .frame(maxWidth: isWide ? 420 : 210, alignment: .leading)
                 .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: Metrics.small) {
                 if store.isRunningAICheck {
                     ProgressView()
                         .controlSize(.small)
-                    Text("Usually under a minute")
-                        .foregroundStyle(.white.opacity(0.7))
                 } else {
-                    Button(store.hasRunAICheck ? "Check Again…" : "Check with AI…") { store.sheet = .aiSetup }
+                    Button(store.hasRunAICheck ? "Check Again…" : "Start…") { store.sheet = .aiSetup }
                         .buttonStyle(.pill(store.hasRunAICheck ? .quiet : .light))
                         .accessibilityIdentifier("checkup.ai")
                 }
@@ -64,13 +61,13 @@ struct AICheckTile: View {
     }
 
     private var title: String {
-        if store.isRunningAICheck { return "AI is reading" }
-        return store.hasRunAICheck ? "Checked with AI" : "Let AI look deeper"
+        if store.isRunningAICheck { return "Reading your rules…" }
+        return store.hasRunAICheck ? "Checked with AI" : "Check rules with AI"
     }
 
     private var detail: String {
-        if store.isRunningAICheck { return "Reading your rules and comparing your tools…" }
-        guard store.hasRunAICheck else { return "AI can check if your rules are clear, up to date and in agreement." }
-        return store.newFromAI == 0 ? "AI found nothing new." : "AI found \(store.newFromAI) more. They’re marked “Found by AI” in the list."
+        if store.isRunningAICheck { return "Usually under a minute." }
+        guard store.hasRunAICheck else { return "Finds rules that are unclear, outdated or in conflict." }
+        return store.newFromAI == 0 ? "Nothing new." : "\(store.newFromAI) more found."
     }
 }

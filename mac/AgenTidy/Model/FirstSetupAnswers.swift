@@ -23,8 +23,8 @@ struct FirstSetupAnswers: Equatable {
     }
 
     enum Style: String, CaseIterable, Identifiable {
-        case short = "Short and direct"
-        case detailed = "With explanations"
+        case short = "Short"
+        case detailed = "Detailed"
         var id: Self { self }
 
         var rule: String {
@@ -36,7 +36,7 @@ struct FirstSetupAnswers: Equatable {
     }
 
     enum Boundary: String, CaseIterable, Identifiable {
-        case send = "Sending or posting anything"
+        case send = "Sending or posting"
         case delete = "Deleting files"
         case pay = "Spending money"
         var id: Self { self }
@@ -57,7 +57,7 @@ struct FirstSetupAnswers: Equatable {
 
     var rulesText: String {
         let topics = Work.allCases.filter(work.contains).map { $0.rawValue.lowercased() }
-        var sections = ["# About me" + (topics.isEmpty ? "" : "\nI mostly use AI for \(topics.formatted()).")]
+        var sections = ["# About me" + (topics.isEmpty ? "" : "\nI mostly use my agent for \(topics.formatted()).")]
         sections.append("# How to work with me\nReply in \(language).\n\(style.rule)")
         let limits = Boundary.allCases.filter(boundaries.contains).map(\.rule)
         if !limits.isEmpty {

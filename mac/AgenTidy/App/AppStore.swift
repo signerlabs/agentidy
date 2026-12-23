@@ -59,6 +59,8 @@ final class AppStore {
     // MARK: Derived
 
     var isSignedIn: Bool { accountEmail != nil }
+    /// Only the server can tell, so this is never true before signing in.
+    var hasSetupInCloud: Bool { isSignedIn && scenario == .newMac && !hasRestored }
     var visibleFindings: [Finding] { findings.filter { !$0.needsAI || hasRunAICheck } }
     var openFindings: [Finding] { visibleFindings.filter { state(of: $0) == .open } }
     var closedFindings: [Finding] { visibleFindings.filter { state(of: $0) != .open } }
@@ -76,7 +78,7 @@ final class AppStore {
         let work = answers?.work ?? []
         return SampleCatalog.all.map { item in
             var item = item
-            item.reason = work.first { $0.suggestedItemID == item.id }.map { "You use AI for \($0.rawValue.lowercased())." }
+            item.reason = work.first { $0.suggestedItemID == item.id }.map { "You use your agent for \($0.rawValue.lowercased())." }
             item.similarTo = nil
             return item
         }
@@ -354,7 +356,7 @@ final class AppStore {
             id: "personal-rules", name: "Personal rules", kind: .rules,
             location: "Made with four questions", supported: AITool.allCases, enabled: tools
         ), at: 0)
-        record("Created your first rules", files: AITool.allCases.filter(tools.contains).map(\.name), action: .firstSetup)
+        record("Created your rules", files: AITool.allCases.filter(tools.contains).map(\.name), action: .firstSetup)
         section = MainSection.showsDiscover ? .discover : .setup
         openResults()
     }
@@ -364,7 +366,7 @@ final class AppStore {
     func signIn(email: String) {
         accountEmail = email
         devices = SampleSetup.devices
-        if scenario == .newMac, !hasRestored { sheet = .newDevice }
+        if hasSetupInCloud { sheet = .newDevice }
     }
 
     func signOut() {
@@ -378,7 +380,7 @@ final class AppStore {
         setupItems = SampleSetup.experienced.filter { includingCommands || $0.kind != .mcp }
         devices = SampleSetup.devicesAfterRestore
         hasRestored = true
-        record("Brought over your setup from Studio Mac", files: ["\(setupItems.count) items"], action: .restore)
+        record("Restored from Studio Mac", files: ["\(setupItems.count) items"], action: .restore)
     }
 
     // MARK: History

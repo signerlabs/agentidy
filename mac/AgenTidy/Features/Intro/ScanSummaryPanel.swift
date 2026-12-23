@@ -1,69 +1,52 @@
 import SwiftUI
 
-/// Shown when the scan found tools but nothing set up in them.
+/// Shown when the scan found agents but nothing set up in them.
+/// A new user and an existing user on a new Mac look the same here, so both ways on are offered.
 struct ScanSummaryPanel: View {
     @Environment(AppStore.self) private var store
 
-    private var isNewMac: Bool { store.scenario == .newMac }
-
     var body: some View {
         VStack(alignment: .leading, spacing: Metrics.large) {
-            Text(isNewMac ? "This Mac hasn’t been set up" : "Your AI tools don’t know you yet")
-                .font(.hero)
-                .fixedSize(horizontal: false, vertical: true)
-            Text(message)
-                .font(.system(size: 19))
-                .lineSpacing(4)
-                .foregroundStyle(.white.opacity(0.82))
-                .fixedSize(horizontal: false, vertical: true)
+            IntroHeading(title: "Nothing set up yet", subtitle: subtitle)
             HStack(spacing: Metrics.small) {
-                ForEach(store.foundTools) { tool in
-                    HStack(spacing: Metrics.small) {
-                        ToolBadge(tool: tool, size: 26)
-                        Text(tool.name)
-                            .fontWeight(.medium)
+                if store.hasSetupInCloud {
+                    Button("Restore My Setup") { store.sheet = .newDevice }
+                        .buttonStyle(.pill(.light, isLarge: true))
+                        .keyboardShortcut(.defaultAction)
+                        .accessibilityIdentifier("summary.restore")
+                    Button("Start Fresh", action: openFirstSetup)
+                        .buttonStyle(.pill(.quiet, isLarge: true))
+                        .accessibilityIdentifier("summary.questions")
+                } else {
+                    Button(action: openFirstSetup) {
+                        Text("Set Up")
+                            .frame(minWidth: 92)
                     }
-                    .padding(.leading, 7)
-                    .padding(.trailing, 14)
-                    .frame(height: 40)
-                    .background(.white.opacity(0.1), in: .capsule)
-                }
-            }
-            HStack(spacing: Metrics.medium) {
-                Button(primaryTitle, action: primaryAction)
                     .buttonStyle(.pill(.light, isLarge: true))
                     .keyboardShortcut(.defaultAction)
-                    .accessibilityIdentifier("summary.primary")
-                Button(isNewMac ? "Start fresh instead" : "Skip for now", action: secondaryAction)
-                    .buttonStyle(.plain)
-                    .foregroundStyle(.white.opacity(0.9))
-                    .accessibilityIdentifier("summary.secondary")
+                    .accessibilityIdentifier("summary.questions")
+                    if !store.isSignedIn {
+                        Button("Restore My Setup") { store.sheet = .signIn }
+                            .buttonStyle(.pill(.quiet, isLarge: true))
+                            .accessibilityIdentifier("summary.signIn")
+                    }
+                }
             }
-            .padding(.top, Metrics.tiny)
+            Button("Skip", action: store.openResults)
+                .buttonStyle(.plain)
+                .foregroundStyle(.white.opacity(0.72))
+                .accessibilityIdentifier("summary.skip")
         }
+        .animation(.smooth, value: store.isSignedIn)
     }
 
-    private var message: String {
-        isNewMac
-            ? "If you already use AgenTidy on another computer, sign in and bring your setup over."
-            : "They work, but nobody has told them who you are or how you like things done. Four short questions will fix that."
-    }
-
-    private var primaryTitle: String {
-        guard isNewMac else { return "Answer Four Questions" }
-        return store.isSignedIn ? "Bring It Over" : "Sign In"
-    }
-
-    private func primaryAction() {
-        if isNewMac {
-            store.sheet = store.isSignedIn ? .newDevice : .signIn
-        } else {
-            openFirstSetup()
+    private var subtitle: String {
+        guard let email = store.accountEmail else {
+            return "Your agents don’t know how you like to work. Answer four questions, or restore a setup you saved before."
         }
-    }
-
-    private func secondaryAction() {
-        if isNewMac { openFirstSetup() } else { store.openResults() }
+        return store.hasSetupInCloud
+            ? "Your setup from Studio Mac is ready. Restore it, or start fresh on this Mac."
+            : "There’s no saved setup for \(email). Answer four questions to make one."
     }
 
     private func openFirstSetup() {

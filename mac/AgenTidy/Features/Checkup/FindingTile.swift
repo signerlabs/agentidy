@@ -29,7 +29,7 @@ struct FindingTile: View {
                         .frame(height: 58)
                 }
                 HStack(alignment: .bottom) {
-                    Text(caption)
+                    Text(open.first?.title ?? "")
                         .foregroundStyle(.white.opacity(0.84))
                         .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
@@ -82,14 +82,4 @@ struct FindingTile: View {
         }
     }
 
-    private var caption: String {
-        guard let first = open.first else {
-            return findings.isEmpty ? "Nothing here." : "\(findings.count) looked at."
-        }
-        return switch open.count {
-        case 1: "\(first.title)."
-        case 2: "\(first.title), and 1 more."
-        default: "\(first.title), and \(open.count - 1) more."
-        }
-    }
 }

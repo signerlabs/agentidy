@@ -17,10 +17,10 @@ enum DemoScenario: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .experienced: "Someone with a lot set up"
-        case .newcomer: "Someone new to AI tools"
-        case .newMac: "An existing user on a new Mac"
-        case .noTools: "Someone with no AI tools installed"
+        case .experienced: "Lots set up"
+        case .newcomer: "New to agents"
+        case .newMac: "New Mac"
+        case .noTools: "No agents"
         }
     }
 }

@@ -17,7 +17,7 @@ struct IntroView: View {
             .frame(width: 492, alignment: .leading)
             .padding(.leading, 72)
 
-            KeysView(lit: litKinds, active: activeKind, tools: store.foundTools, isScanning: store.stage == .scanning)
+            KeysView(lit: litKinds, active: activeKind, tools: store.stage == .welcome ? AITool.allCases : store.foundTools, isScanning: store.stage == .scanning)
                 .frame(maxWidth: 620, maxHeight: 620)
                 .padding(.trailing, Metrics.large)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -30,7 +30,7 @@ struct IntroView: View {
         .environment(\.colorScheme, .dark)
     }
 
-    /// All lit on the welcome screen, then dark until the scan reaches each kind.
+    /// All lit on the welcome screen, then dark until the scan reaches each kind. The tool icons do the same.
     private var litKinds: Set<AssetKind> {
         switch store.stage {
         case .welcome: Set(AssetKind.allCases)

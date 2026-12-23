@@ -6,8 +6,8 @@ struct FixAllSheet: View {
 
     var body: some View {
         SheetFrame(
-            title: "Fix \(store.simpleFixes.count) simple ones?",
-            subtitle: "Each of these has one clear answer. Anything that needs your decision stays on the list."
+            title: "Auto-fix \(store.simpleFixes.count)?",
+            subtitle: "Each one has a clear fix. Anything that needs your call stays on the list."
         ) {
             VStack(alignment: .leading, spacing: 14) {
                 ForEach(store.simpleFixes) { finding in
@@ -24,7 +24,7 @@ struct FixAllSheet: View {
                 }
             }
         } actions: {
-            Text("You can undo each one later.")
+            Label("Undo anytime", systemImage: "arrow.uturn.backward")
                 .foregroundStyle(.secondary)
             Spacer()
             Button("Cancel", role: .cancel) { dismiss() }

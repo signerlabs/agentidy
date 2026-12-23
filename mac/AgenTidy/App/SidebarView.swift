@@ -16,7 +16,7 @@ struct SidebarView: View {
             Button {
                 store.sheet = .aiSetup
             } label: {
-                SidebarStatusRow(symbol: "sparkles", title: store.aiSource.title, detail: aiDetail)
+                SidebarStatusRow(symbol: "sparkles", title: "AI check", detail: store.aiSource.title)
             }
             .accessibilityIdentifier("sidebar.ai")
             Button {
@@ -24,8 +24,8 @@ struct SidebarView: View {
             } label: {
                 SidebarStatusRow(
                     symbol: "person.crop.circle",
-                    title: store.accountEmail ?? "Not signed in",
-                    detail: store.isSignedIn ? "Sync is on" : "Kept on this Mac"
+                    title: store.accountEmail ?? "Sign In",
+                    detail: store.isSignedIn ? "Sync on" : "Sync off"
                 )
             }
             .accessibilityIdentifier("sidebar.account")
@@ -42,13 +42,5 @@ struct SidebarView: View {
     private func open(_ section: MainSection) {
         if section == .checkup, store.section == .checkup { store.closeReview() }
         store.section = section
-    }
-
-    private var aiDetail: String {
-        switch store.aiSource {
-        case .none: "Choose how to turn it on"
-        case .account: "Provided by AgenTidy"
-        case .apiKey: "Billed to your own key"
-        }
     }
 }

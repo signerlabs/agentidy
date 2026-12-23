@@ -6,12 +6,12 @@ enum SampleCatalog {
         CatalogItem(
             id: "newsletter-editor", name: "Newsletter Editor", kind: .skill, category: .writing,
             publisher: "Paper Lantern", summary: "Checks a draft for length, links and a clear opening, then suggests edits.",
-            reason: "You write a newsletter in two of your tools.",
+            reason: "You write a newsletter in two of your agents.",
             tools: [.claude, .codex, .gemini], version: "1.4", license: "MIT"
         ),
         CatalogItem(
             id: "sheet-reader", name: "Sheet Reader", kind: .mcp, category: .data,
-            publisher: "Northfield Tools", summary: "Lets your AI read and update spreadsheets you pick.",
+            publisher: "Northfield Tools", summary: "Lets your agent read and update spreadsheets you pick.",
             reason: "Your shop rules mention a stock spreadsheet 11 times.",
             tools: [.claude, .codex, .gemini],
             runs: ["npx -y @example/sheet-reader"], access: ["Read and change the spreadsheets you pick", "Connect to the internet"],

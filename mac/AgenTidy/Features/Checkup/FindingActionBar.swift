@@ -11,15 +11,12 @@ struct FindingActionBar: View {
         HStack(spacing: Metrics.small) {
             switch store.state(of: finding) {
             case .open:
-                ViewThatFits(in: .horizontal) {
-                    Text("AgenTidy keeps a copy first, so you can undo this.")
-                    Text("You can undo this.")
-                }
-                .foregroundStyle(.secondary)
+                Label("Undo anytime", systemImage: "arrow.uturn.backward")
+                    .foregroundStyle(.secondary)
                 Spacer(minLength: Metrics.small)
-                Button("Leave It") { store.skip(finding) }
+                Button("Skip") { store.skip(finding) }
                     .accessibilityIdentifier("finding.skip")
-                Button("Fix It", action: fix)
+                Button("Fix", action: fix)
                     .buttonStyle(.pill(.primary))
                     .keyboardShortcut(.defaultAction)
                     .disabled(option == nil)
@@ -31,10 +28,10 @@ struct FindingActionBar: View {
                 Spacer()
                 closedButtons(reopenTitle: "Undo")
             case .skipped:
-                Label("Left as it is", systemImage: "minus.circle.fill")
+                Label("Skipped", systemImage: "minus.circle.fill")
                     .foregroundStyle(.secondary)
                 Spacer()
-                closedButtons(reopenTitle: "Look Again")
+                closedButtons(reopenTitle: "Reopen")
             }
         }
         .lineLimit(1)
@@ -63,7 +60,7 @@ struct FindingActionBar: View {
     private func closedButtons(reopenTitle: String) -> some View {
         Button(reopenTitle) { store.reopen(finding) }
             .accessibilityIdentifier("finding.undo")
-        Button(store.openFindings.isEmpty ? "Finish" : "Next", action: store.selectNextOpenFinding)
+        Button(store.openFindings.isEmpty ? "Done" : "Next", action: store.selectNextOpenFinding)
             .buttonStyle(.pill(.primary))
             .keyboardShortcut(.defaultAction)
             .accessibilityIdentifier("finding.next")

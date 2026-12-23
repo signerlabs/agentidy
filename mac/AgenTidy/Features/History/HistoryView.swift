@@ -8,11 +8,11 @@ struct HistoryView: View {
             EmptyPage(
                 art: "Art/plates",
                 title: "No changes yet",
-                message: "Everything AgenTidy changes shows up here, and you can undo it."
+                message: "AgenTidy’s changes show up here. You can undo each one."
             ) { EmptyView() }
         } else {
             VStack(spacing: 0) {
-                PageHeader(title: "History", subtitle: "Every change, and the way back") { EmptyView() }
+                PageHeader(title: "History", subtitle: "Every change AgenTidy has made. You can undo each one.") { EmptyView() }
                 ScrollView {
                     LazyVStack(spacing: 0) {
                         ForEach(store.history) { entry in
