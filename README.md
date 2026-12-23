@@ -4,6 +4,8 @@
 
 AgenTidy is an open-source desktop app that scans your computer for agents such as Claude Code and Codex, checks how their rules, skills, MCP servers and plugins are set up, and suggests what to fix. Recommending skills, MCP servers and plugins that suit how you work is planned for a later release. It is planned as a native app for macOS and Windows.
 
+Website: [agentidy.app](https://agentidy.app)
+
 > **Status: early prototype.** [`mac/`](mac) holds a clickable mock of the Mac app that runs on sample data. It does not scan or change anything on your computer, and there are no downloads yet. The rest of this README describes what we intend to build, and the scope of the first release is not final.
 
 ## Why
@@ -33,9 +35,9 @@ Finding your agents and checking for missing files or exact duplicates happens o
 
 | | Your own API key | Sign in |
 |---|---|---|
-| **Model** | Claude, OpenAI or Gemini, with your key | Provided by us. The scan is planned to be free in the first release, for a limited number of accounts. |
+| **Model** | Claude, OpenAI or Gemini, with your key | OpenAI's GPT, provided by us. The scan is planned to be free in the first release for anyone who signs in. |
 | **Where your setup is stored** | On your computer only | On your computer and in our sync service |
-| **What leaves your computer** | The files you choose to check, sent to the provider you picked | The files you choose to check, and the setup you sync |
+| **What leaves your computer** | The files you choose to check, sent to the provider you picked | The files you choose to check, sent through our server to OpenAI, and the setup you sync |
 | **New computer** | Not included | Included |
 
 AgenTidy syncs only agent configuration. It does not sync your work, such as code repositories, documents or videos.

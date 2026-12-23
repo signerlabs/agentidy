@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct DemoMenuItems: View {
-    @Bindable var store: AppStore
+    let store: AppStore
 
     var body: some View {
         Section("Start as") {
@@ -10,9 +10,6 @@ struct DemoMenuItems: View {
                     store.start(scenario)
                 }
             }
-        }
-        Section {
-            Toggle("Free spots full", isOn: $store.freeSpotsTaken)
         }
     }
 }

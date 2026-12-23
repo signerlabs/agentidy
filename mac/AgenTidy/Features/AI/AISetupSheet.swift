@@ -2,15 +2,13 @@ import SwiftUI
 
 /// Chooses the model for the deeper check, then shows exactly what will be sent.
 struct AISetupSheet: View {
-    private enum Step { case choose, signIn, apiKey, confirm, waitlist }
+    private enum Step { case choose, signIn, apiKey, confirm }
 
     @Environment(AppStore.self) private var store
     @Environment(\.dismiss) private var dismiss
     @State private var step = Step.choose
     @State private var provider = APIProvider.claude
     @State private var key = ""
-    @State private var waitlistEmail = ""
-    @State private var hasJoinedWaitlist = false
     @State private var sentFiles = Set(AISetupSheet.allFiles)
 
     private static let allFiles = [
@@ -24,23 +22,15 @@ struct AISetupSheet: View {
         case .signIn: SignInForm(cancel: { step = .choose }, finish: useAccount)
         case .apiKey: apiKeyStep
         case .confirm: confirmStep
-        case .waitlist: waitlistStep
         }
     }
 
     private var chooseStep: some View {
         SheetFrame(title: "Choose an AI", subtitle: "It reads your rules and points out what’s unclear, outdated or in conflict.") {
-            if store.freeSpotsTaken {
-                AIChoiceRow(symbol: "person.crop.circle.badge.clock", title: "AgenTidy", detail: "All 100 free spots are taken") {
-                    step = .waitlist
-                }
-                .accessibilityIdentifier("ai.waitlist")
-            } else {
-                AIChoiceRow(symbol: "person.crop.circle", title: "AgenTidy", detail: "Free. 37 of 100 spots left") {
-                    if store.isSignedIn { useAccount() } else { step = .signIn }
-                }
-                .accessibilityIdentifier("ai.account")
+            AIChoiceRow(symbol: "person.crop.circle", title: "AgenTidy", detail: store.isSignedIn ? "Free with your account" : "Free when you sign in") {
+                if store.isSignedIn { useAccount() } else { step = .signIn }
             }
+            .accessibilityIdentifier("ai.account")
             AIChoiceRow(symbol: "key", title: "My API key", detail: "Claude, OpenAI or Gemini") {
                 step = .apiKey
             }
@@ -100,37 +90,6 @@ struct AISetupSheet: View {
         }
     }
 
-    private var waitlistStep: some View {
-        SheetFrame(
-            title: hasJoinedWaitlist ? "You’re on the list" : "Join the waitlist",
-            subtitle: hasJoinedWaitlist
-                ? "We’ll email you when a spot opens. Until then, use your own API key."
-                : "All 100 free spots are taken. We’ll email you when one opens."
-        ) {
-            if !hasJoinedWaitlist {
-                TextField("Email", text: $waitlistEmail, prompt: Text("you@example.com"))
-                    .largeField()
-                Label("Mock. Nothing is sent.", systemImage: "theatermasks")
-                    .font(.detail)
-                    .foregroundStyle(.secondary)
-            }
-        } actions: {
-            if hasJoinedWaitlist {
-                Spacer()
-                Button("Done") { dismiss() }
-                    .buttonStyle(.pill(.primary))
-                    .keyboardShortcut(.defaultAction)
-            } else {
-                Button("Back") { step = .choose }
-                Spacer()
-                Button("Join") { hasJoinedWaitlist = true }
-                    .buttonStyle(.pill(.primary))
-                    .keyboardShortcut(.defaultAction)
-                    .disabled(!waitlistEmail.contains("@"))
-            }
-        }
-    }
-
     /// People who are just starting out only have their personal rules.
     private var files: [String] {
         store.scenario == .experienced ? Self.allFiles : Array(Self.allFiles.prefix(2))
@@ -139,7 +98,7 @@ struct AISetupSheet: View {
     private var recipient: String {
         switch store.aiSource {
         case .apiKey(let provider): "They go straight to \(provider.company), using your key."
-        default: "They go through AgenTidy’s server to an AI model."
+        default: "They go through AgenTidy’s server to OpenAI."
         }
     }
 

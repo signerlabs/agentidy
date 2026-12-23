@@ -6,7 +6,6 @@ final class AppStore {
     // MARK: Demo switches
 
     private(set) var scenario = DemoScenario.experienced
-    var freeSpotsTaken = false
     /// Shortens waits when UI tests run.
     private let speed: Double
 
