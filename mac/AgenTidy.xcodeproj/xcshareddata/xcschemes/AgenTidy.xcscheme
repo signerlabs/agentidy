@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <Scheme
-   LastUpgradeVersion = "1600"
+   LastUpgradeVersion = "2730"
    version = "1.7">
    <BuildAction
       parallelizeBuildables = "YES"
@@ -16,10 +16,10 @@
             buildForAnalyzing = "YES">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "E160A2B9F492A6BFAAA7EBEB"
-               BuildableName = "CarryMind.app"
-               BlueprintName = "CarryMind"
-               ReferencedContainer = "container:CarryMind.xcodeproj">
+               BlueprintIdentifier = "B96A611546A7ACC04C8A3394"
+               BuildableName = "AgenTidy.app"
+               BlueprintName = "AgenTidy"
+               ReferencedContainer = "container:AgenTidy.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
       </BuildActionEntries>
@@ -33,10 +33,10 @@
       <MacroExpansion>
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "E160A2B9F492A6BFAAA7EBEB"
-            BuildableName = "CarryMind.app"
-            BlueprintName = "CarryMind"
-            ReferencedContainer = "container:CarryMind.xcodeproj">
+            BlueprintIdentifier = "B96A611546A7ACC04C8A3394"
+            BuildableName = "AgenTidy.app"
+            BlueprintName = "AgenTidy"
+            ReferencedContainer = "container:AgenTidy.xcodeproj">
          </BuildableReference>
       </MacroExpansion>
       <Testables>
@@ -45,10 +45,10 @@
             parallelizable = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "79885E1D118BA1DF9EED73EE"
-               BuildableName = "CarryMindUITests.xctest"
-               BlueprintName = "CarryMindUITests"
-               ReferencedContainer = "container:CarryMind.xcodeproj">
+               BlueprintIdentifier = "8757F4BEEF54AE698F7AA619"
+               BuildableName = "AgenTidyUITests.xctest"
+               BlueprintName = "AgenTidyUITests"
+               ReferencedContainer = "container:AgenTidy.xcodeproj">
             </BuildableReference>
          </TestableReference>
       </Testables>
@@ -69,10 +69,10 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "E160A2B9F492A6BFAAA7EBEB"
-            BuildableName = "CarryMind.app"
-            BlueprintName = "CarryMind"
-            ReferencedContainer = "container:CarryMind.xcodeproj">
+            BlueprintIdentifier = "B96A611546A7ACC04C8A3394"
+            BuildableName = "AgenTidy.app"
+            BlueprintName = "AgenTidy"
+            ReferencedContainer = "container:AgenTidy.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
       <CommandLineArguments>
@@ -88,10 +88,10 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "E160A2B9F492A6BFAAA7EBEB"
-            BuildableName = "CarryMind.app"
-            BlueprintName = "CarryMind"
-            ReferencedContainer = "container:CarryMind.xcodeproj">
+            BlueprintIdentifier = "B96A611546A7ACC04C8A3394"
+            BuildableName = "AgenTidy.app"
+            BlueprintName = "AgenTidy"
+            ReferencedContainer = "container:AgenTidy.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
    </ProfileAction>

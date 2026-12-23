@@ -53,7 +53,7 @@ final class AppStore {
     private(set) var history: [HistoryEntry] = []
 
     init(arguments: [String] = ProcessInfo.processInfo.arguments) {
-        speed = arguments.contains("-cmFastDemo") ? 0.1 : 1
+        speed = arguments.contains("-atFastDemo") ? 0.1 : 1
     }
 
     // MARK: Derived

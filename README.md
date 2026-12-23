@@ -1,8 +1,8 @@
-# CarryMind
+# AgenTidy
 
 **Get your AI tools set up properly, without learning their configuration.**
 
-CarryMind is an open-source desktop app that scans your computer for AI tools such as Claude Code and Codex, checks how their rules, skills, MCP servers and plugins are set up, and suggests what to fix. It then recommends skills, MCP servers and plugins that suit how you work. It is planned as a native app for macOS and Windows.
+AgenTidy is an open-source desktop app that scans your computer for AI tools such as Claude Code and Codex, checks how their rules, skills, MCP servers and plugins are set up, and suggests what to fix. It then recommends skills, MCP servers and plugins that suit how you work. It is planned as a native app for macOS and Windows.
 
 > **Status: early prototype.** [`mac/`](mac) holds a clickable mock of the Mac app that runs on sample data. It does not scan or change anything on your computer, and there are no downloads yet. The rest of this README describes what we intend to build, and the scope of the first release is not final.
 
@@ -23,9 +23,9 @@ AI tools can already read rules, call skills and connect to outside services. Ke
 | **Suggestions** | Get specific changes based on our templates and each vendor's documentation. Apply them once you agree. |
 | **Recommendations** | Get a short list of skills, MCP servers and plugins picked for your setup, with the reason and source for each. Install or remove them in one click. |
 | **First setup** | Nothing to check yet? Answer a few questions and get a first set of rules. No configuration files to learn. |
-| **New computer** | Sign in on a new computer and CarryMind asks whether to bring your setup over. |
+| **New computer** | Sign in on a new computer and AgenTidy asks whether to bring your setup over. |
 
-You keep working in the tools you already use. CarryMind looks after their configuration and does not replace them.
+You keep working in the tools you already use. AgenTidy looks after their configuration and does not replace them.
 
 ## Two ways to use it
 
@@ -38,15 +38,15 @@ Finding your tools and checking for missing files or exact duplicates happens on
 | **What leaves your computer** | The files you choose to check, sent to the provider you picked | The files you choose to check, and the setup you sync |
 | **New computer** | Not included | Included |
 
-CarryMind syncs only AI tool configuration. It does not sync your work, such as code repositories, documents or videos.
+AgenTidy syncs only AI tool configuration. It does not sync your work, such as code repositories, documents or videos.
 
 ## Design principles
 
-- **It works on your real files.** Once you agree to a change, CarryMind edits or overwrites the configuration files your tools already read. If you stop using it, those files stay where they are and keep working.
+- **It works on your real files.** Once you agree to a change, AgenTidy edits or overwrites the configuration files your tools already read. If you stop using it, those files stay where they are and keep working.
 - **Everything can be undone.** A snapshot is taken before each change, so you can see what changed and go back.
 - **No scare tactics.** Findings come with evidence, and a healthy setup is reported as healthy.
 - **Clear about sync.** Sync is only for signed-in users and runs on a service we host. It is not end-to-end encrypted, so the server can read what you sync. The apps are open source; the sync service is not.
-- **You see what gets installed.** Before installing a recommendation, CarryMind shows where it comes from and what it will run on your computer.
+- **You see what gets installed.** Before installing a recommendation, AgenTidy shows where it comes from and what it will run on your computer.
 - **Honest status.** "Copied", "recognized by the tool" and "tested" are different things and are shown separately.
 - **Secrets are not ordinary settings.** Tokens and login sessions are kept apart from the configuration that syncs.
 - **Native.** Each app is built with its own system's interface framework and follows its conventions.
@@ -55,13 +55,13 @@ CarryMind syncs only AI tool configuration. It does not sync your work, such as 
 
 The first release is planned to support Claude Code, Codex and Google's Gemini tools. More will follow. Which Gemini apps are covered first, Antigravity or Gemini CLI, has not been decided.
 
-The same tool can be on a computer twice, once in the terminal and once inside its desktop app, and the two update separately. CarryMind will list both versions and report a problem they share only once. It looks at tools installed on your computer, so it has nothing to check if you only use them in a browser.
+The same tool can be on a computer twice, once in the terminal and once inside its desktop app, and the two update separately. AgenTidy will list both versions and report a problem they share only once. It looks at tools installed on your computer, so it has nothing to check if you only use them in a browser.
 
 ## Try the Mac mock
 
 You need macOS 15 or later and Xcode 27.
 
-1. Open `mac/CarryMind.xcodeproj` and run the `CarryMind` scheme.
+1. Open `mac/AgenTidy.xcodeproj` and run the `AgenTidy` scheme.
 2. Use the **Demo** menu to switch between four starting points: someone with a lot set up, someone new to AI tools, an existing user on a new Mac, and someone with no AI tools installed.
 
 Every file, finding and catalog item in the mock is invented. Sign-in accepts any email and any code, and nothing you type is saved or sent. Please don't enter a real API key.
@@ -72,7 +72,7 @@ The 3D pictures are rendered with [Blender](https://www.blender.org) from `mac/A
 
 ## Contributing
 
-Questions, ideas and stories about managing your own AI setup are welcome in [Issues](https://github.com/signerlabs/carrymind/issues).
+Questions, ideas and stories about managing your own AI setup are welcome in [Issues](https://github.com/signerlabs/agentidy/issues).
 
 Everything in this repository is written in English, including code comments, commit messages and documentation.
 
@@ -80,7 +80,7 @@ Everything in this repository is written in English, including code comments, co
 
 [MIT](LICENSE)
 
-Product names and icons, including those of Claude, Codex and Gemini, belong to their owners. They are used here only to identify the tools and are not covered by the MIT license. CarryMind is not affiliated with Anthropic, OpenAI or Google.
+Product names and icons, including those of Claude, Codex and Gemini, belong to their owners. They are used here only to identify the tools and are not covered by the MIT license. AgenTidy is not affiliated with Anthropic, OpenAI or Google.
 
 ---
 

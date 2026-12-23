@@ -45,7 +45,7 @@ struct ScanSummaryPanel: View {
 
     private var message: String {
         isNewMac
-            ? "If you already use CarryMind on another computer, sign in and bring your setup over."
+            ? "If you already use AgenTidy on another computer, sign in and bring your setup over."
             : "They work, but nobody has told them who you are or how you like things done. Four short questions will fix that."
     }
 

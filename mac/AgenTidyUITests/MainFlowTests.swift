@@ -6,7 +6,7 @@ final class MainFlowTests: XCTestCase {
     func testScanFixAndInstall() {
         continueAfterFailure = false
         let app = XCUIApplication()
-        app.launchArguments = ["-cmFastDemo", "-ApplePersistenceIgnoreState", "YES"]
+        app.launchArguments = ["-atFastDemo", "-ApplePersistenceIgnoreState", "YES"]
         app.launch()
 
         app.buttons["welcome.scan"].click()

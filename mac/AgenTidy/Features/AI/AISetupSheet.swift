@@ -139,7 +139,7 @@ struct AISetupSheet: View {
     private var recipient: String {
         switch store.aiSource {
         case .apiKey(let provider): "They go straight from this Mac to \(provider.company), using your key."
-        default: "They go through CarryMind’s server to the AI model. You don’t need a key."
+        default: "They go through AgenTidy’s server to the AI model. You don’t need a key."
         }
     }
 

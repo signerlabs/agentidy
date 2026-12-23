@@ -9,7 +9,7 @@ struct NoToolsPanel: View {
             Text("No AI tools on this Mac yet")
                 .font(.hero)
                 .fixedSize(horizontal: false, vertical: true)
-            Text("CarryMind looks after AI tools installed on your computer. If you only use them in a browser, there’s nothing here to check.")
+            Text("AgenTidy looks after AI tools installed on your computer. If you only use them in a browser, there’s nothing here to check.")
                 .font(.system(size: 19))
                 .lineSpacing(4)
                 .foregroundStyle(.white.opacity(0.82))

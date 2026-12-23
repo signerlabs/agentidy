@@ -12,7 +12,7 @@ struct FindingActionBar: View {
             switch store.state(of: finding) {
             case .open:
                 ViewThatFits(in: .horizontal) {
-                    Text("CarryMind keeps a copy first, so you can undo this.")
+                    Text("AgenTidy keeps a copy first, so you can undo this.")
                     Text("You can undo this.")
                 }
                 .foregroundStyle(.secondary)

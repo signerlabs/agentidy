@@ -47,7 +47,7 @@ struct SidebarView: View {
     private var aiDetail: String {
         switch store.aiSource {
         case .none: "Choose how to turn it on"
-        case .account: "Provided by CarryMind"
+        case .account: "Provided by AgenTidy"
         case .apiKey: "Billed to your own key"
         }
     }

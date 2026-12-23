@@ -8,7 +8,7 @@ struct HistoryView: View {
             EmptyPage(
                 art: "Art/plates",
                 title: "No changes yet",
-                message: "Everything CarryMind changes shows up here, and you can undo it."
+                message: "Everything AgenTidy changes shows up here, and you can undo it."
             ) { EmptyView() }
         } else {
             VStack(spacing: 0) {

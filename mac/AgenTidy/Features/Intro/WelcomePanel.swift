@@ -8,7 +8,7 @@ struct WelcomePanel: View {
             Text("Get more from the AI tools you already have")
                 .font(.hero)
                 .fixedSize(horizontal: false, vertical: true)
-            Text("CarryMind looks at how Claude Code, Codex and Gemini are set up on this Mac, tells you what to fix, and does it for you.")
+            Text("AgenTidy looks at how Claude Code, Codex and Gemini are set up on this Mac, tells you what to fix, and does it for you.")
                 .font(.system(size: 19))
                 .lineSpacing(4)
                 .foregroundStyle(.white.opacity(0.82))

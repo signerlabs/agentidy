@@ -1,6 +1,6 @@
 import Foundation
 
-/// The kinds of configuration CarryMind reads.
+/// The kinds of configuration AgenTidy reads.
 enum AssetKind: String, CaseIterable, Identifiable {
     case rules, skill, mcp, plugin
 

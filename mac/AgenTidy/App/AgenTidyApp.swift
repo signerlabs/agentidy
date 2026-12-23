@@ -1,11 +1,11 @@
 import SwiftUI
 
 @main
-struct CarryMindApp: App {
+struct AgenTidyApp: App {
     @State private var store = AppStore()
 
     var body: some Scene {
-        Window("CarryMind", id: "main") {
+        Window("AgenTidy", id: "main") {
             RootView()
                 .environment(store)
                 .frame(minWidth: 1020, minHeight: 700)

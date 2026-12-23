@@ -1,9 +1,10 @@
-name: CarryMind
+name: AgenTidy
 options:
   bundleIdPrefix: com.signerlabs
   deploymentTarget:
     macOS: "15.0"
   createIntermediateGroups: true
+  xcodeVersion: "27.3"
 settings:
   base:
     SWIFT_VERSION: "6.0"
@@ -13,39 +14,43 @@ settings:
     CODE_SIGN_IDENTITY: "-"
     MARKETING_VERSION: "0.1.0"
     CURRENT_PROJECT_VERSION: "1"
+    # Settings Xcode 27 recommends.
+    DEAD_CODE_STRIPPING: YES
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    STRING_CATALOG_GENERATE_SYMBOLS: YES
 targets:
-  CarryMind:
+  AgenTidy:
     type: application
     platform: macOS
-    sources: [CarryMind]
+    sources: [AgenTidy]
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.signerlabs.carrymind
+        PRODUCT_BUNDLE_IDENTIFIER: com.signerlabs.agentidy
         GENERATE_INFOPLIST_FILE: YES
-        INFOPLIST_KEY_CFBundleDisplayName: CarryMind
+        INFOPLIST_KEY_CFBundleDisplayName: AgenTidy
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.developer-tools
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         ENABLE_APP_SANDBOX: NO
         ENABLE_HARDENED_RUNTIME: YES
-  CarryMindUITests:
+  AgenTidyUITests:
     type: bundle.ui-testing
     platform: macOS
-    sources: [CarryMindUITests]
+    sources: [AgenTidyUITests]
     dependencies:
-      - target: CarryMind
+      - target: AgenTidy
     settings:
       base:
         GENERATE_INFOPLIST_FILE: YES
-        PRODUCT_BUNDLE_IDENTIFIER: com.signerlabs.carrymind.uitests
-        TEST_TARGET_NAME: CarryMind
+        PRODUCT_BUNDLE_IDENTIFIER: com.signerlabs.agentidy.uitests
+        TEST_TARGET_NAME: AgenTidy
         # XCTestCase's initializers are nonisolated.
         SWIFT_DEFAULT_ACTOR_ISOLATION: nonisolated
 schemes:
-  CarryMind:
+  AgenTidy:
     build:
       targets:
-        CarryMind: all
+        AgenTidy: all
     run:
       config: Debug
     test:
-      targets: [CarryMindUITests]
+      targets: [AgenTidyUITests]
