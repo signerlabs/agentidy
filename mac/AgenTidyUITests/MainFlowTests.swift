@@ -21,9 +21,10 @@ final class MainFlowTests: XCTestCase {
 
         XCTAssert(app.buttons["checkup.fixAll"].waitForExistence(timeout: 10))
         app.buttons["checkup.fixAll"].click()
+        // Leave one out, to look at it on its own.
+        app.checkBoxes["fixAll.include.language-conflict"].click()
         app.buttons["fixAll.confirm"].click()
 
-        // Review one group and settle its first problem.
         app.buttons["checkup.tile.conflict"].click()
         XCTAssert(app.buttons["finding.skip"].waitForExistence(timeout: 5))
         app.buttons["finding.skip"].click()

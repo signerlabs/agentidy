@@ -65,7 +65,7 @@ You need macOS 15 or later and Xcode 27.
 
 1. Open `mac/AgenTidy.xcodeproj` and run the `AgenTidy` scheme.
 2. Scan your own Mac. Scanning only reads files, and nothing leaves your computer unless you sign in, choose the files and press **Send**.
-3. Look at what each fix would change, then press **Fix**. AgenTidy edits the real file and keeps what it needs to undo the change in `~/Library/Application Support/AgenTidy/History`. Undo it from **History**. If a file has changed since the scan, AgenTidy leaves it alone and asks you to scan again.
+3. Press **Auto-Fix** to see what would change, from the scan and from the AI check together. Untick what you want to keep, pick another option where there is one, then press **Fix**. You can also go through the findings one by one. AgenTidy edits the real files and keeps what it needs to undo the change in `~/Library/Application Support/AgenTidy/History`. Undo it from **History**. If the lines to change are different since the scan, AgenTidy leaves them alone and asks you to scan again.
 4. Use **Demo** in the menu bar to switch to sample data, with four starting points: someone with a lot set up, someone new to agents, an existing user on a new Mac, and someone with no agents installed. The second and third look the same until you sign in, because nothing on a new Mac says whether you have used AgenTidy before. **This Mac** in the same menu takes you back.
 
 The screen for recommendations is hidden for now. To see it, set `showsDiscover` to `true` in `mac/AgenTidy/Model/MainSection.swift`.

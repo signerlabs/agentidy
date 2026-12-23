@@ -23,14 +23,14 @@ struct RootView: View {
             case .aiSetup: AISetupSheet()
             case .signIn: SignInSheet()
             case .account: AccountSheet()
-            case .fixAll: FixAllSheet()
+            case .fixAll: FixAllSheet(findings: store.openFindings)
             case .catalogItem(let item): CatalogItemSheet(item: item)
             case .newDevice: NewDeviceSheet()
             }
         }
         .alert(store.changeProblem?.title ?? "", isPresented: Binding(get: { store.changeProblem != nil }, set: { if !$0 { store.changeProblem = nil } }), presenting: store.changeProblem) { problem in
             switch problem {
-            case .fileChanged: Button("Scan Again", action: store.scan)
+            case .fileChanged, .someLeft(_, _, because: .fileChanged): Button("Scan Again", action: store.scan)
             case .cannotUndo(_, let copy?): Button("Show Original") { NSWorkspace.shared.activateFileViewerSelecting([copy]) }
             default: EmptyView()
             }

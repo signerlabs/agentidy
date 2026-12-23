@@ -94,8 +94,6 @@ final class AppStore {
     var visibleFindings: [Finding] { findings.filter { !$0.needsAI || hasRunAICheck } }
     var openFindings: [Finding] { visibleFindings.filter { state(of: $0) == .open } }
     var closedFindings: [Finding] { visibleFindings.filter { state(of: $0) != .open } }
-    /// Problems with one clear answer, which can be fixed together. Anything AI judged is reviewed one by one.
-    var simpleFixes: [Finding] { openFindings.filter { !$0.needsDecision && !$0.needsAI && $0.isClearCut } }
     var selectedFinding: Finding? { visibleFindings.first { $0.id == selectedFindingID } }
 
     var skippedCount: Int { visibleFindings.count { state(of: $0) == .skipped } }
@@ -384,20 +382,32 @@ final class AppStore {
 
     // MARK: Fixing
 
-    /// Changes the files on this Mac, or only the picture of them in a sample.
     func apply(_ option: FixOption, to finding: Finding) {
+        do { try change(option, for: finding) } catch { changeProblem = error }
+    }
+
+    /// Makes every fix the user agreed to. One that no longer fits stays on the list, and the others go ahead.
+    func fix(_ choices: [(finding: Finding, option: FixOption)]) {
+        var problems: [ChangeProblem] = []
+        for (finding, option) in choices {
+            do { try change(option, for: finding) } catch { problems.append(error) }
+        }
+        sheet = nil
+        if let first = problems.first {
+            changeProblem = choices.count == 1 ? first : .someLeft(problems.count, of: choices.count, because: first)
+        }
+        if checkupTab != nil { selectNextOpenFinding() }
+    }
+
+    /// Changes the files on this Mac, or only the picture of them in a sample.
+    private func change(_ option: FixOption, for finding: Finding) throws(ChangeProblem) {
         let title = "Fixed “\(finding.title)”"
         if isDemo {
             record(title, files: option.changes.map(\.path), action: .finding(finding.id))
         } else {
-            do throws(ChangeProblem) {
-                let change = try changer.apply(option.changes.compactMap(\.action), title: title, findingID: finding.id)
-                history.insert(HistoryEntry(change, home: home), at: 0)
-                refresh()
-            } catch {
-                changeProblem = error
-                return
-            }
+            let change = try changer.apply(option.changes.compactMap(\.action), title: title, findingID: finding.id)
+            history.insert(HistoryEntry(change, home: home), at: 0)
+            refresh()
         }
         withAnimation(.smooth) { states[finding.id] = .fixed(optionID: option.id) }
     }
@@ -422,14 +432,6 @@ final class AppStore {
     private var skippedBefore: Set<Finding.ID> {
         get { Set(UserDefaults.standard.stringArray(forKey: "skipped \(home.url.path)") ?? []) }
         set { UserDefaults.standard.set(newValue.sorted(), forKey: "skipped \(home.url.path)") }
-    }
-
-    func fixSimpleOnes() {
-        for finding in simpleFixes {
-            if let option = finding.options.first { apply(option, to: finding) }
-        }
-        sheet = nil
-        if checkupTab != nil { selectNextOpenFinding() }
     }
 
     /// Moves down the list from the current row, then wraps to the top. Goes on to the next group when

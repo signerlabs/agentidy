@@ -62,6 +62,7 @@ extension Finding {
             sourceTitle: problem.source?.title,
             sourceURL: problem.source?.url,
             needsAI: true,
+            isClearCut: false,
             options: options
         )
     }

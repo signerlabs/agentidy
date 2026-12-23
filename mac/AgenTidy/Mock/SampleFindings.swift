@@ -86,6 +86,7 @@ enum SampleFindings {
             ],
             why: "Claude Code and Codex have opposite rules.",
             needsAI: true,
+            isClearCut: false,
             options: [
                 FixOption(id: "english", title: "Publish in English", changes: [
                     FileChange(path: "~/.codex/AGENTS.md", lines: DiffLine.parse("""
@@ -198,6 +199,7 @@ enum SampleFindings {
             sourceTitle: "Claude Code docs",
             sourceURL: URL(string: "https://code.claude.com/docs/en/memory"),
             needsAI: true,
+            isClearCut: false,
             options: [
                 FixOption(id: "fix", title: "Turn the checklist into a skill", changes: [
                     FileChange(path: "~/.claude/CLAUDE.md", lines: DiffLine.parse("""
@@ -226,6 +228,7 @@ enum SampleFindings {
             ],
             why: "Newer models don’t need to stop after every file.",
             needsAI: true,
+            isClearCut: false,
             options: [
                 FixOption(id: "fix", title: "Remove this rule", changes: [
                     FileChange(path: "~/.claude/CLAUDE.md", lines: DiffLine.parse("""

@@ -71,8 +71,8 @@ struct CheckupOverview: View {
                 Button("Scan Again", systemImage: "arrow.clockwise", action: store.scan)
                     .buttonStyle(.pill(.quiet))
                     .accessibilityIdentifier("main.scanAgain")
-                if store.simpleFixes.count > 1 {
-                    Button("Auto-Fix \(store.simpleFixes.count)…") { store.sheet = .fixAll }
+                if !isDone {
+                    Button(store.openFindings.count == 1 ? "Auto-Fix…" : "Auto-Fix \(store.openFindings.count)…") { store.sheet = .fixAll }
                         .buttonStyle(.pill(.light, isLarge: true))
                         .accessibilityIdentifier("checkup.fixAll")
                 }
@@ -93,13 +93,7 @@ struct CheckupOverview: View {
         if !store.hasSetup { return "Your agents have no rules or skills to check." }
         if isDone, !store.hasRunAICheck, store.canAskAI { return "Everything your agents need is in place. AI can check if your rules still make sense." }
         if isDone { return "Your agents are in good shape. Scan again after you change something." }
-        let simple = store.simpleFixes.count
-        let rest = store.openFindings.count - simple
-        if simple + rest == 1 { return simple == 1 ? "This one can be fixed for you." : "This one needs your call." }
-        let fixable = "\(simple) can be fixed for you."
-        let needsYou = rest == 1 ? "1 needs your call." : "\(rest) need your call."
-        if simple == 0 { return needsYou }
-        return rest == 0 ? fixable : fixable + " " + needsYou
+        return "AgenTidy can fix \(store.openFindings.count == 1 ? "it" : "them") for you. You see every change first."
     }
 
     private func arrival(_ order: Int) -> Arrival {
