@@ -13,7 +13,7 @@ struct MainView: View {
                 case .discover: DiscoverView().contentPanel()
                 case .setup: SetupView().contentPanel()
                 case .history: HistoryView().contentPanel()
-                case .sync: SyncView().contentPanel()
+                case .backup: BackupView().contentPanel()
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)

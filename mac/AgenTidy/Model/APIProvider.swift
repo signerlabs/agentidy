@@ -1,6 +1,6 @@
 import Foundation
 
-enum APIProvider: String, CaseIterable, Identifiable {
+nonisolated enum APIProvider: String, CaseIterable, Codable, Identifiable {
     case claude, openAI, gemini
 
     var id: Self { self }
@@ -18,6 +18,15 @@ enum APIProvider: String, CaseIterable, Identifiable {
         case .claude: "Anthropic"
         case .openAI: "OpenAI"
         case .gemini: "Google"
+        }
+    }
+
+    /// Where to make a key.
+    var keyPage: URL {
+        switch self {
+        case .claude: URL(string: "https://platform.claude.com/keys/api-keys")!
+        case .openAI: URL(string: "https://platform.openai.com/api-keys")!
+        case .gemini: URL(string: "https://aistudio.google.com/api-keys")!
         }
     }
 }

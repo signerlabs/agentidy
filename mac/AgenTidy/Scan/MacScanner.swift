@@ -30,13 +30,15 @@ nonisolated struct MacScanner {
         let codex = TextFile(home[".codex/config.toml"]).map { TOMLText($0.text) }
         result.projects = projects(codex: codex)
         addRules(to: &result, codex: codex)
-        addSkills(to: &result)
+        addSkills(to: &result, codex: codex)
         addServers(to: &result, codex: codex)
         addPlugins(to: &result, codex: codex)
-        result.findings = SetupChecker(home: home, programs: ProgramFinder(home: home, folders: programFolders), scan: result).findings()
+        result.findings = SetupChecker(home: home, programs: programs, scan: result).findings()
         result.visited = result.ruleFiles.map(\.path) + result.skills.map(\.path) + result.servers.map(\.path)
         return result
     }
+
+    var programs: ProgramFinder { ProgramFinder(home: home, folders: programFolders) }
 
     // MARK: Agents
 
@@ -163,19 +165,27 @@ nonisolated struct MacScanner {
 
     // MARK: Skills
 
-    private func addSkills(to result: inout ScanResult) {
+    private func addSkills(to result: inout ScanResult, codex settings: TOMLText?) {
         var positions: [String: Int] = [:]
+        let off = skillsCodexLeavesOut(settings)
 
-        func add(_ folder: URL, for tools: [AITool]) {
+        func add(_ folder: URL, for tools: [AITool], project: URL? = nil) {
             let tools = tools.filter { result.installs[$0] != nil }
             guard !tools.isEmpty else { return }
             for child in home.children(of: folder) where home.exists(child.appending(path: "SKILL.md")) {
-                let real = child.resolvingSymlinksInPath()
+                let real = child.resolvingSymlinksInPath(), file = child.appending(path: "SKILL.md")
+                let isOff = off.contains(file.path) || off.contains(real.appending(path: "SKILL.md").path)
+                let agents = Set(tools).subtracting(isOff ? [.codex] : [])
+                guard !agents.isEmpty else { continue }
                 if let position = positions[real.path] {
-                    result.skills[position].agents.formUnion(tools)
+                    result.skills[position].agents.formUnion(agents)
+                    result.skills[position].places[child, default: []].formUnion(agents)
                 } else {
                     positions[real.path] = result.skills.count
-                    result.skills.append(Skill(name: child.lastPathComponent, path: home.shortPath(child), url: real, agents: Set(tools)))
+                    result.skills.append(Skill(
+                        name: child.lastPathComponent, path: home.shortPath(child), url: real, agents: agents, places: [child: agents],
+                        project: project, frontMatter: FrontMatter(of: home.text(of: file) ?? "")
+                    ))
                 }
             }
         }
@@ -186,10 +196,26 @@ nonisolated struct MacScanner {
         add(home[".agents/skills"], for: [.codex, .gemini])
         for project in result.projects {
             for folder in folders(home.folders(downTo: project), from: [".git"]) {
-                add(folder.appending(path: ".claude/skills"), for: [.claude])
-                add(folder.appending(path: ".agents/skills"), for: [.codex, .gemini])
+                add(folder.appending(path: ".claude/skills"), for: [.claude], project: folder)
+                add(folder.appending(path: ".agents/skills"), for: [.codex, .gemini], project: folder)
             }
         }
+        let use = home.json(at: home[".claude.json"])?["skillUsage"] as? [String: [String: Any]] ?? [:]
+        result.skillUse = use.compactMapValues { ($0["lastUsedAt"] as? Double).map { Date(timeIntervalSince1970: $0 / 1000) } }
+    }
+
+    /// Codex can turn a skill off and leave its folder where it is. The last word on each one counts.
+    private func skillsCodexLeavesOut(_ settings: TOMLText?) -> Set<String> {
+        guard let settings else { return [] }
+        var off = Set<String>()
+        for (index, table) in settings.tables.enumerated() where table.name == ["skills", "config"] {
+            let next = settings.tables.dropFirst(index + 1).first?.line ?? .max
+            let block = settings.entries.filter { $0.table == table.name && $0.line > table.line && $0.line < next }
+            guard let path = block.first(where: { $0.key == "path" })?.string else { continue }
+            let place = home.place(path)?.path ?? path
+            if block.first(where: { $0.key == "enabled" })?.value == "false" { off.insert(place) } else { off.remove(place) }
+        }
+        return off
     }
 
     // MARK: MCP servers
@@ -197,25 +223,27 @@ nonisolated struct MacScanner {
     private func addServers(to result: inout ScanResult, codex settings: TOMLText?) {
         var servers: [MCPServer] = []
 
-        func add(_ entries: Any?, for agent: AITool, from file: URL) {
+        func add(_ entries: Any?, for agent: AITool, from file: URL, project: String? = nil) {
             for (name, entry) in (entries as? [String: Any] ?? [:]).sorted(by: { $0.key < $1.key }) {
                 guard let entry = entry as? [String: Any] else { continue }
                 servers.append(MCPServer(
                     name: name, agent: agent, path: home.shortPath(file), url: file.resolvingSymlinksInPath(),
-                    command: entry["command"] as? String, isOn: entry["disabled"] as? Bool != true
+                    command: entry["command"] as? String, isOn: entry["disabled"] as? Bool != true, project: project, settings: JSONText.write(entry)
                 ))
             }
         }
 
-        func add(_ settings: TOMLText?, from file: URL) {
+        func add(_ settings: TOMLText?, from file: URL, project: String? = nil) {
             guard let settings else { return }
+            let tables = ServerEntry.codexServers(in: settings)
             var names: [String] = []
             for table in settings.tables.map(\.name) where table.count == 2 && table[0] == "mcp_servers" && !names.contains(table[1]) { names.append(table[1]) }
             for name in names {
                 let table = ["mcp_servers", name]
                 servers.append(MCPServer(
                     name: name, agent: .codex, path: home.shortPath(file), url: file.resolvingSymlinksInPath(),
-                    command: settings.entry("command", in: table)?.string, isOn: settings.entry("enabled", in: table)?.value != "false"
+                    command: settings.entry("command", in: table)?.string, isOn: settings.entry("enabled", in: table)?.value != "false",
+                    project: project, settings: JSONText.write(tables[name] ?? [:])
                 ))
             }
         }
@@ -225,24 +253,27 @@ nonisolated struct MacScanner {
         if result.installs[.claude] != nil {
             let file = home[".claude.json"], settings = home.json(at: file)
             add(settings?["mcpServers"], for: .claude, from: file)
-            for (_, project) in (settings?["projects"] as? [String: Any] ?? [:]).sorted(by: { $0.key < $1.key }) {
-                add((project as? [String: Any])?["mcpServers"], for: .claude, from: file)
+            for (folder, project) in (settings?["projects"] as? [String: Any] ?? [:]).sorted(by: { $0.key < $1.key }) {
+                add((project as? [String: Any])?["mcpServers"], for: .claude, from: file, project: folder)
             }
             for folder in folders {
                 let file = folder.appending(path: ".mcp.json")
-                add(home.json(at: file)?["mcpServers"], for: .claude, from: file)
+                add(home.json(at: file)?["mcpServers"], for: .claude, from: file, project: folder.path)
             }
         }
         if result.installs[.codex] != nil {
             add(settings, from: home[".codex/config.toml"])
             for folder in folders {
                 let file = folder.appending(path: ".codex/config.toml")
-                add(home.text(of: file).map(TOMLText.init), from: file)
+                add(home.text(of: file).map(TOMLText.init), from: file, project: folder.path)
             }
         }
         if result.installs[.gemini] != nil {
-            for file in [home[".gemini/config/mcp_config.json"]] + folders.map({ $0.appending(path: ".agents/mcp_config.json") }) {
-                add(home.json(at: file)?["mcpServers"], for: .gemini, from: file)
+            let file = home[".gemini/config/mcp_config.json"]
+            add(home.json(at: file)?["mcpServers"], for: .gemini, from: file)
+            for folder in folders {
+                let file = folder.appending(path: ".agents/mcp_config.json")
+                add(home.json(at: file)?["mcpServers"], for: .gemini, from: file, project: folder.path)
             }
         }
         result.servers = servers
@@ -259,7 +290,21 @@ nonisolated struct MacScanner {
             result.plugins[.codex] = Set(names.filter { settings.entry("enabled", in: $0)?.value != "false" }.map { $0[1] })
         }
         if result.installs[.gemini] != nil {
-            result.plugins[.gemini] = Set(home.children(of: home[".gemini/config/plugins"]).filter(home.isFolder).map(\.lastPathComponent))
+            let folders = home.children(of: home[".gemini/config/plugins"]).filter(home.isFolder)
+            result.plugins[.gemini] = Set(folders.map(\.lastPathComponent))
+            result.pluginFolders[.gemini] = Dictionary(uniqueKeysWithValues: folders.map { ($0.lastPathComponent, $0) })
+        }
+        // Claude Code notes where each one is. Codex has a folder for every version, and which one counts is only clear when there is one.
+        let installed = home.json(at: home[".claude/plugins/installed_plugins.json"])?["plugins"] as? [String: [[String: Any]]] ?? [:]
+        for name in result.plugins[.claude] ?? [] {
+            guard let path = installed[name]?.compactMap({ $0["installPath"] as? String }).first else { continue }
+            result.pluginFolders[.claude, default: [:]][name] = URL(filePath: path)
+        }
+        for name in result.plugins[.codex] ?? [] {
+            let parts = name.split(separator: "@")
+            guard parts.count == 2 else { continue }
+            let versions = home.children(of: home[".codex/plugins/cache/\(parts[1])/\(parts[0])"]).filter(home.isFolder)
+            if versions.count == 1 { result.pluginFolders[.codex, default: [:]][name] = versions[0] }
         }
     }
 

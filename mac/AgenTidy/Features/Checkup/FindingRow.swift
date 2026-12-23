@@ -4,6 +4,8 @@ struct FindingRow: View {
     let finding: Finding
     let state: FindingState
     let isSelected: Bool
+    /// It wasn't there at the last scan.
+    var isNew = false
     let select: () -> Void
 
     @State private var isHovered = false
@@ -22,6 +24,7 @@ struct FindingRow: View {
                         .fixedSize(horizontal: false, vertical: true)
                     WrapLayout(spacing: 6) {
                         ForEach(finding.tools) { ToolBadge(tool: $0, size: 22) }
+                        if isNew, state == .open { Tag(title: "New", color: .coral) }
                         tag
                         if finding.needsAI, state == .open {
                             Tag(title: "AI", symbol: "sparkles", color: .violet)
@@ -62,7 +65,9 @@ struct FindingRow: View {
     private var tag: some View {
         switch state {
         case .open:
-            if finding.needsDecision {
+            if finding.isHint {
+                Tag(title: "Suggestion", color: .aqua)
+            } else if finding.needsDecision {
                 Tag(title: "Your call", color: .amber)
             } else {
                 Tag(title: finding.kind.name)

@@ -1,10 +1,16 @@
 import Foundation
 import Security
 
-/// Keeps the sign-in for one server in the user's Keychain.
+/// Keeps one secret in the user's Keychain.
 struct Keychain {
+    static let signIn = "AgenTidy sign-in"
+    static let device = "AgenTidy device"
+    static let apiKey = "AgenTidy API key"
+
+    /// What it is, as Keychain Access shows it.
+    let service: String
+    /// Whose it is: a server or a provider.
     let account: String
-    private let service = "AgenTidy sign-in"
 
     private var query: [CFString: Any] {
         [kSecClass: kSecClassGenericPassword, kSecAttrService: service, kSecAttrAccount: account]

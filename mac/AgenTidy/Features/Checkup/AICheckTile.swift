@@ -61,15 +61,15 @@ struct AICheckTile: View {
     }
 
     private var title: String {
-        if store.isRunningAICheck { return "Reading your rules…" }
+        if store.isRunningAICheck { return "Reading your setup…" }
         if store.aiProblem != nil { return "The check didn’t finish" }
-        return store.hasRunAICheck ? "Checked with AI" : "Check rules with AI"
+        return store.hasRunAICheck ? "Checked with AI" : "Check with AI"
     }
 
     private var detail: String {
         if store.isRunningAICheck { return store.isDemo ? "Usually under a minute." : "This can take a minute or two." }
         if let problem = store.aiProblem { return problem.message }
-        guard store.hasRunAICheck else { return "Finds rules that are unclear, outdated or in conflict." }
+        guard store.hasRunAICheck else { return "Finds what’s unclear, outdated or in conflict." }
         if store.isDemo { return store.newFromAI == 0 ? "Nothing new." : "\(store.newFromAI) more found." }
         return store.newFromAI == 0 ? "Nothing to fix." : "\(store.newFromAI) found."
     }

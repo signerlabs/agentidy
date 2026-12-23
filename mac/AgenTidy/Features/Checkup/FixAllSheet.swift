@@ -11,13 +11,15 @@ struct FixAllSheet: View {
     @State private var opened: Set<Finding.ID>
     /// Where there is more than one way to fix it, and the first isn't the one the user wants.
     @State private var chosen: [Finding.ID: FixOption.ID] = [:]
+    /// What the user typed where a fix needs it. Without it that one stays as it is.
+    @State private var typed: [Finding.ID: String] = [:]
 
     init(findings: [Finding]) {
         _findings = State(initialValue: findings)
         _opened = State(initialValue: Set(findings.filter { !$0.isClearCut || $0.needsDecision || findings.count == 1 }.map(\.id)))
     }
 
-    private var included: [Finding] { findings.filter { !leftOut.contains($0.id) } }
+    private var included: [Finding] { findings.filter { !leftOut.contains($0.id) && readyOption(for: $0) != nil } }
 
     var body: some View {
         SheetFrame(
@@ -37,7 +39,7 @@ struct FixAllSheet: View {
             Button("Cancel", role: .cancel) { dismiss() }
                 .keyboardShortcut(.cancelAction)
             Button(findings.count == 1 ? "Fix" : "Fix \(included.count)") {
-                store.fix(included.compactMap { finding in option(for: finding).map { (finding, $0) } })
+                store.fix(included.compactMap { finding in readyOption(for: finding).map { (finding, $0) } })
             }
             .buttonStyle(.pill(.primary))
             .keyboardShortcut(.defaultAction)
@@ -50,12 +52,13 @@ struct FixAllSheet: View {
         HStack(spacing: 13) {
             if findings.count > 1 {
                 Toggle(finding.title, isOn: Binding {
-                    !leftOut.contains(finding.id)
+                    !leftOut.contains(finding.id) && readyOption(for: finding) != nil
                 } set: { isOn in
                     if isOn { leftOut.remove(finding.id) } else { leftOut.insert(finding.id) }
                 })
                 .toggleStyle(.checkbox)
                 .labelsHidden()
+                .disabled(readyOption(for: finding) == nil)
                 .accessibilityIdentifier("fixAll.include.\(finding.id)")
             }
             Button {
@@ -91,10 +94,19 @@ struct FixAllSheet: View {
                 }
             }
         }
+        if let input = option(for: finding)?.input {
+            FixInputField(input: input, text: Binding { typed[finding.id] ?? "" } set: { typed[finding.id] = $0 })
+        }
         ForEach(option(for: finding)?.changes ?? []) { DiffView(change: $0) }
     }
 
     private func option(for finding: Finding) -> FixOption? {
         finding.options.first { $0.id == chosen[finding.id] } ?? finding.options.first
+    }
+
+    private func readyOption(for finding: Finding) -> FixOption? {
+        guard let option = option(for: finding), option.input != nil else { return option(for: finding) }
+        let text = typed[finding.id] ?? ""
+        return text.allSatisfy(\.isWhitespace) ? nil : option.filled(with: text)
     }
 }

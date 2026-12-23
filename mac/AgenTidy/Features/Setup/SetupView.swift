@@ -15,7 +15,7 @@ struct SetupView: View {
             EmptyPage(
                 art: "Art/kind-rules",
                 title: "Nothing set up yet",
-                message: "Answer four questions so your agents know how you work."
+                message: "Answer a few questions so your agents know how you work."
             ) {
                 Button("Set Up") { store.stage = .firstSetup }
                     .buttonStyle(.pill(.primary, isLarge: true))

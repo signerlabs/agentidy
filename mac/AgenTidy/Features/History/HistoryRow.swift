@@ -28,7 +28,7 @@ struct HistoryRow: View {
                     .strikethrough(entry.isUndone)
                     .foregroundStyle(entry.isUndone ? .secondary : .primary)
                     .fixedSize(horizontal: false, vertical: true)
-                Text(entry.files.formatted())
+                Text(entry.files.count > 3 ? "\(entry.files.count) files" : entry.files.formatted())
                     .font(.detail)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)

@@ -28,11 +28,41 @@ final class MainFlowTests: XCTestCase {
         app.buttons["checkup.tile.conflict"].click()
         XCTAssert(app.buttons["finding.skip"].waitForExistence(timeout: 5))
         app.buttons["finding.skip"].click()
-        app.buttons["checkup.back"].click()
+        // That was the last one, so the overview is back.
+        XCTAssert(app.buttons["main.scanAgain"].waitForExistence(timeout: 5))
 
         app.buttons["sidebar.history"].click()
         XCTAssert(app.buttons["history.undo"].firstMatch.waitForExistence(timeout: 5))
         app.buttons["history.undo"].firstMatch.click()
         XCTAssert(app.staticTexts["Undone"].firstMatch.waitForExistence(timeout: 5))
+    }
+
+    /// Signs in, backs up, and keeps the recovery code.
+    @MainActor
+    func testBackUp() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-atFastDemo", "-ApplePersistenceIgnoreState", "YES"]
+        app.launch()
+
+        app.buttons["welcome.scan"].click()
+        XCTAssert(app.buttons["sidebar.backup"].waitForExistence(timeout: 10))
+        app.buttons["sidebar.backup"].click()
+        app.buttons["backup.signIn"].click()
+        app.textFields["signIn.email"].click()
+        app.textFields["signIn.email"].typeText("sample@example.com")
+        app.buttons["signIn.continue"].click()
+        XCTAssert(app.textFields["signIn.code"].waitForExistence(timeout: 5))
+        app.textFields["signIn.code"].click()
+        app.textFields["signIn.code"].typeText("123456")
+        app.buttons["signIn.continue"].click()
+
+        XCTAssert(app.buttons["backup.start"].waitForExistence(timeout: 10))
+        app.buttons["backup.start"].click()
+        XCTAssert(app.buttons["backUp.confirm"].waitForExistence(timeout: 5))
+        app.buttons["backUp.confirm"].click()
+        XCTAssert(app.buttons["recovery.done"].waitForExistence(timeout: 10))
+        app.buttons["recovery.done"].click()
+        XCTAssert(app.buttons["backup.now"].waitForExistence(timeout: 5))
     }
 }

@@ -1,6 +1,19 @@
 import SwiftUI
 
+/// Once a day launchd starts the app without a window.
 @main
+enum Main {
+    /// Not async: the app would then run inside a task, and no other task on the main actor would ever get its turn.
+    static func main() {
+        guard CommandLine.arguments.contains(DailyReminder.argument) else { return AgenTidyApp.main() }
+        Task {
+            await DailyCheck.run()
+            exit(0)
+        }
+        RunLoop.main.run()
+    }
+}
+
 struct AgenTidyApp: App {
     @State private var store = AppStore()
 
@@ -9,6 +22,7 @@ struct AgenTidyApp: App {
             RootView()
                 .environment(store)
                 .frame(minWidth: 1020, minHeight: 700)
+                .task { await DailyReminder.renewAfterUpdate() }
         }
         .windowStyle(.hiddenTitleBar)
         .windowBackgroundDragBehavior(.enabled)
@@ -28,6 +42,10 @@ struct AgenTidyApp: App {
             CommandMenu("Demo") {
                 DemoMenuItems(store: store)
             }
+        }
+        Settings {
+            SettingsView()
+                .environment(store)
         }
     }
 }

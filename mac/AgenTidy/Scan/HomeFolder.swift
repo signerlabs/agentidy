@@ -7,6 +7,11 @@ nonisolated struct HomeFolder: Sendable {
     /// Larger files are not something a person wrote by hand.
     private static let largestFile = 300_000
 
+    /// The user's own. Start with `-atHome <folder>` to look at another one.
+    static var current: HomeFolder {
+        HomeFolder(url: UserDefaults.standard.string(forKey: "atHome").map { URL(filePath: $0).standardizedFileURL } ?? .homeDirectory)
+    }
+
     subscript(path: String) -> URL { url.appending(path: path) }
 
     // MARK: Places

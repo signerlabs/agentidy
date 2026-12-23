@@ -6,7 +6,7 @@ struct SidebarView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
             ForEach(store.visibleSections) { section in
-                SidebarRow(section: section, isSelected: store.section == section, count: section == .checkup ? store.openFindings.count : 0) {
+                SidebarRow(section: section, isSelected: store.section == section, count: count(for: section)) {
                     open(section)
                 }
             }
@@ -14,7 +14,7 @@ struct SidebarView: View {
             Spacer(minLength: Metrics.large)
 
             Button {
-                if !store.isSignedIn { store.sheet = .signIn } else if store.isDemo { store.section = .sync } else { store.sheet = .account }
+                if !store.isSignedIn { store.sheet = .signIn } else { store.sheet = .account }
             } label: {
                 SidebarStatusRow(
                     symbol: "person.crop.circle",
@@ -33,9 +33,14 @@ struct SidebarView: View {
     }
 
     /// Once signed in, the email says enough.
-    private var accountDetail: String? {
-        if store.isSignedIn { return nil }
-        return store.isDemo ? "Sync off" : "For the free AI check"
+    private var accountDetail: String? { store.isSignedIn ? nil : "For AI and backup" }
+
+    private func count(for section: MainSection) -> Int {
+        switch section {
+        case .checkup: store.openProblems.count
+        case .backup: store.cloud?.waiting.count ?? 0
+        default: 0
+        }
     }
 
     /// Clicking Checkup while reviewing goes back to the overview.

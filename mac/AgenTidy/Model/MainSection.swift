@@ -1,7 +1,7 @@
 import Foundation
 
 enum MainSection: String, CaseIterable, Identifiable {
-    case checkup, discover, setup, history, sync
+    case checkup, discover, setup, history, backup
 
     /// Discover is hidden for now. Turn this on to bring back every way into it.
     static let showsDiscover = false
@@ -16,7 +16,7 @@ enum MainSection: String, CaseIterable, Identifiable {
         case .discover: "Discover"
         case .setup: "My Setup"
         case .history: "History"
-        case .sync: "Sync"
+        case .backup: "Backup"
         }
     }
 
@@ -26,7 +26,7 @@ enum MainSection: String, CaseIterable, Identifiable {
         case .discover: "square.grid.2x2"
         case .setup: "slider.horizontal.3"
         case .history: "clock.arrow.circlepath"
-        case .sync: "arrow.triangle.2.circlepath"
+        case .backup: "icloud"
         }
     }
 }

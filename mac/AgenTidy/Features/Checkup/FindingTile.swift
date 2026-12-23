@@ -10,6 +10,7 @@ struct FindingTile: View {
 
     private var findings: [Finding] { store.findings(in: .group(group)) }
     private var open: [Finding] { findings.filter { store.state(of: $0) == .open } }
+    private var problems: [Finding] { open.filter { !$0.isHint } }
 
     var body: some View {
         Button {
@@ -22,14 +23,18 @@ struct FindingTile: View {
                 if open.isEmpty {
                     Text("All done")
                         .font(.system(size: 30, weight: .bold))
+                } else if problems.isEmpty {
+                    // Nothing is wrong, so no large number.
+                    Text(open.count == 1 ? "1 suggestion" : "\(open.count) suggestions")
+                        .font(.system(size: 30, weight: .bold))
                 } else {
-                    Text(open.count, format: .number)
+                    Text(problems.count, format: .number)
                         .font(.system(size: 60, weight: .bold))
                         .contentTransition(.numericText())
                         .frame(height: 58)
                 }
                 HStack(alignment: .bottom) {
-                    Text(open.first?.title ?? "")
+                    Text((problems.first ?? open.first)?.title ?? "")
                         .foregroundStyle(.white.opacity(0.84))
                         .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)

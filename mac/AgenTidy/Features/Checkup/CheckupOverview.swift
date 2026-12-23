@@ -6,12 +6,17 @@ struct CheckupOverview: View {
 
     private var isDone: Bool { store.openFindings.isEmpty }
     /// The scan found nothing, and AI hasn't looked yet.
-    private var isClear: Bool { store.hasSetup && store.visibleFindings.isEmpty && !store.hasRunAICheck }
+    private var isClear: Bool { store.hasSetup && !store.needsFirstRules && store.visibleFindings.isEmpty && !store.hasRunAICheck }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             header
                 .padding(.bottom, Metrics.small)
+            if let news = store.news.first {
+                NewsBar(item: news, more: store.news.count - 1)
+                    .id(news.id)
+                    .transition(.opacity)
+            }
             if isClear, store.canAskAI {
                 AICheckTile(isWide: true).modifier(arrival(1))
             } else if isDone {
@@ -71,8 +76,8 @@ struct CheckupOverview: View {
                 Button("Scan Again", systemImage: "arrow.clockwise", action: store.scan)
                     .buttonStyle(.pill(.quiet))
                     .accessibilityIdentifier("main.scanAgain")
-                if !isDone {
-                    Button(store.openFindings.count == 1 ? "Auto-Fix…" : "Auto-Fix \(store.openFindings.count)…") { store.sheet = .fixAll }
+                if !store.openProblems.isEmpty {
+                    Button(store.openProblems.count == 1 ? "Auto-Fix…" : "Auto-Fix \(store.openProblems.count)…") { store.sheet = .fixAll }
                         .buttonStyle(.pill(.light, isLarge: true))
                         .accessibilityIdentifier("checkup.fixAll")
                 }
@@ -82,18 +87,20 @@ struct CheckupOverview: View {
 
     private var title: String {
         if !store.hasSetup { return "Nothing set up yet" }
-        return switch store.openFindings.count {
+        if isDone, store.needsFirstRules { return "No rules yet" }
+        return switch store.openProblems.count {
         case 0: store.hasRunAICheck || !store.canAskAI ? "All good" : "Nothing broken"
         case 1: "1 thing to fix"
-        default: "\(store.openFindings.count) things to fix"
+        default: "\(store.openProblems.count) things to fix"
         }
     }
 
     private var subtitle: String {
-        if !store.hasSetup { return "Your agents have no rules or skills to check." }
+        if isDone, store.needsFirstRules { return "Tell your agents how you like to work. A few questions are enough." }
+        if store.openProblems.isEmpty, !isDone { return "Everything works. There’s a suggestion below, if you want it." }
         if isDone, !store.hasRunAICheck, store.canAskAI { return "Everything your agents need is in place. AI can check if your rules still make sense." }
         if isDone { return "Your agents are in good shape. Scan again after you change something." }
-        return "AgenTidy can fix \(store.openFindings.count == 1 ? "it" : "them") for you. You see every change first."
+        return "AgenTidy can fix \(store.openProblems.count == 1 ? "it" : "them") for you. You see every change first."
     }
 
     private func arrival(_ order: Int) -> Arrival {

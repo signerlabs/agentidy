@@ -21,6 +21,8 @@ struct HistoryEntry: Identifiable, Equatable {
 
     var symbol: String {
         switch action {
+        case .files(let change) where change.findingID == SavedChange.firstSetup: "person"
+        case .files(let change) where change.findingID == SavedChange.restore: "arrow.down"
         case .files, .finding: "checkmark"
         case .install: "plus"
         case .toggle: "switch.2"

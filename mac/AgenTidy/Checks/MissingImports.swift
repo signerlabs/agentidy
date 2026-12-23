@@ -7,8 +7,8 @@ nonisolated extension SetupChecker {
             let lines = TextLines(file.content).lines
             // Paths count from the folder of the file, and a link stands in a folder of its own.
             let bases = [file.url, home.place(file.path)].compactMap { $0?.deletingLastPathComponent() }
-            return imports(in: lines).compactMap { index, path -> Finding? in
-                let bare = path.trimmingCharacters(in: CharacterSet(charactersIn: ".,;:!?)]\"'*_\u{3002}\u{FF0C}\u{FF1B}\u{FF1A}\u{FF09}"))
+            return RuleImports.all(in: lines).compactMap { index, path -> Finding? in
+                let bare = RuleImports.bare(path)
                 let isThere = [path, bare].contains { name in
                     if let place = home.place(name) { home.exists(place) || place.path.hasPrefix("/Volumes/") } else { bases.contains { home.exists($0.appending(path: name)) } }
                 }
@@ -28,26 +28,6 @@ nonisolated extension SetupChecker {
                     options: [FixOption(id: "fix", title: moved.map { "Point to \($0)" } ?? "Remove this line", changes: [FileChange(path: file.path, url: file.url, edits: [edit])])]
                 )
             }
-        }
-    }
-
-    /// Leaves out code and comments, which Claude Code does too.
-    private func imports(in lines: [String]) -> [(index: Int, path: String)] {
-        var fence: String?, isComment = false
-        return lines.enumerated().flatMap { index, line -> [(Int, String)] in
-            let start = line.trimmingCharacters(in: .whitespaces).prefix(3)
-            if let open = fence {
-                if start == open { fence = nil }
-                return []
-            }
-            if start == "```" || start == "~~~" {
-                fence = String(start)
-                return []
-            }
-            if line.contains("<!--") { isComment = true }
-            defer { if line.contains("-->") { isComment = false } }
-            if isComment { return [] }
-            return line.replacing(/`[^`]*`/, with: "`").matches(of: /(?:^|\s)@((?:\\ |[^\s`])+)/).map { (index, String($0.1).replacing("\\ ", with: " ")) }
         }
     }
 

@@ -8,7 +8,8 @@ nonisolated struct SetupChecker {
     let scan: ScanResult
 
     func findings() -> [Finding] {
-        missingPrograms() + codexLimit() + unreadRules() + missingImports() + unseenSkills() + deadLinks() + keysInProjects() + keysInRules() + repeatedRules()
+        let broken = missingPrograms() + missingKeys() + codexLimit() + unreadRules() + skippedGeminiRules() + missingImports() + unseenSkills() + deadLinks()
+        return broken + repeatedSkills() + keysInProjects() + keysInRules() + repeatedRules() + pluginRepeats() + unusedSkills()
     }
 
     // MARK: Shared

@@ -1,7 +1,7 @@
 import Foundation
 
 /// The kinds of configuration AgenTidy reads.
-nonisolated enum AssetKind: String, CaseIterable, Identifiable {
+nonisolated enum AssetKind: String, CaseIterable, Codable, Identifiable {
     case rules, skill, mcp, plugin
 
     var id: Self { self }

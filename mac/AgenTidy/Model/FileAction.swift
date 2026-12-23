@@ -4,6 +4,12 @@ import Foundation
 nonisolated enum FileAction: Equatable, Sendable {
     case edit(URL, [LineEdit])
     case create(URL, String)
+    /// A new file that may not be text, such as a script or picture that belongs to a skill.
+    case createFile(URL, Data, isExecutable: Bool)
+    /// Puts something else in the place of a whole file.
+    case replaceFile(URL, Data)
     case addLink(URL, to: String)
     case removeLink(URL, to: String)
+    /// Moves a file or a folder into the history, where Undo finds it again.
+    case setAside(URL)
 }

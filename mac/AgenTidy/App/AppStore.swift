@@ -14,16 +14,24 @@ final class AppStore {
     // MARK: This Mac
 
     private let service: AgenTidyService
-    /// Start with `-atHome <folder>` to look at another home folder.
     private let home: HomeFolder
     private let changer: FileChanger
-    private var scanned = ScanResult()
+    private let apiKeys = APIKeys()
+    private let guidance = GuidanceStore()
+    private var personalRules: PersonalRules { PersonalRules(home: home) }
+    private var scanned = ScanResult() {
+        didSet { checkInput = CheckInput(files: scanned.ruleFiles, skills: scanned.skills, servers: scanned.servers) }
+    }
     private var refreshTask: Task<Void, Never>?
     /// Why the last change could not be made or taken back.
     var changeProblem: ChangeProblem?
     /// Why the last AI check gave no result.
     private(set) var aiProblem: ServiceProblem?
     private var checkTask: Task<Void, Never>?
+    /// Problems that weren't there at the last scan.
+    private(set) var newFindings: Set<Finding.ID> = []
+    /// What the makers of the user's agents changed lately, newest first.
+    private(set) var news: [Guidance.News] = []
 
     // MARK: Navigation
 
@@ -61,15 +69,15 @@ final class AppStore {
     // MARK: Account
 
     private(set) var accountEmail: String?
-    private(set) var devices: [Device] = []
+    /// The backups of the account. Nil when nobody is signed in.
+    private(set) var cloud: CloudStore?
     private(set) var hasRestored = false
-    var syncedKinds = Set(AssetKind.allCases)
 
     private(set) var history: [HistoryEntry] = []
 
     init(arguments: [String] = ProcessInfo.processInfo.arguments, service: AgenTidyService = AgenTidyService()) {
         self.service = service
-        home = HomeFolder(url: UserDefaults.standard.string(forKey: "atHome").map { URL(filePath: $0).standardizedFileURL } ?? .homeDirectory)
+        home = .current
         changer = FileChanger(home: home.url)
         let isFastDemo = arguments.contains("-atFastDemo")
         speed = isFastDemo ? 0.1 : 1
@@ -80,19 +88,27 @@ final class AppStore {
     // MARK: Derived
 
     var isDemo: Bool { scenario != nil }
-    /// First setup and sync only work with sample data so far.
-    var visibleSections: [MainSection] { isDemo ? MainSection.visible : [.checkup, .history] }
+    /// My Setup only works with sample data so far.
+    var visibleSections: [MainSection] { MainSection.visible.filter { isDemo || $0 != .setup } }
     var ruleFiles: [RuleFile] { scanned.ruleFiles }
+    /// Everything on this Mac that AI can look at.
+    private(set) var checkInput = CheckInput(files: [], skills: [], servers: [])
     /// The groups with something in them.
     var groups: [FindingGroup] { FindingGroup.allCases.filter { !findings(in: .group($0)).isEmpty } }
-    /// AI only reads rules.
-    var canAskAI: Bool { isDemo || !ruleFiles.isEmpty }
+    var canAskAI: Bool { isDemo || !checkInput.isEmpty }
+
+    /// The agents that know nothing about the user yet.
+    var toolsWithoutRules: [AITool] { isDemo ? foundTools : foundTools.filter { !personalRules.exist(for: $0) } }
+    /// True when no agent has rules about the user, though there may be skills or servers.
+    var needsFirstRules: Bool { !foundTools.isEmpty && (isDemo ? !hasSetup : toolsWithoutRules.count == foundTools.count) }
 
     var isSignedIn: Bool { accountEmail != nil }
     /// Only the server can tell, so this is never true before signing in.
-    var hasSetupInCloud: Bool { isSignedIn && scenario == .newMac && !hasRestored }
+    var hasSetupInCloud: Bool { cloud?.latest != nil && !hasRestored }
     var visibleFindings: [Finding] { findings.filter { !$0.needsAI || hasRunAICheck } }
     var openFindings: [Finding] { visibleFindings.filter { state(of: $0) == .open } }
+    /// Without the hints, which are about things that aren't wrong.
+    var openProblems: [Finding] { openFindings.filter { !$0.isHint } }
     var closedFindings: [Finding] { visibleFindings.filter { state(of: $0) != .open } }
     var selectedFinding: Finding? { visibleFindings.first { $0.id == selectedFindingID } }
 
@@ -102,7 +118,7 @@ final class AppStore {
         isDemo ? !setupItems.isEmpty : !(scanned.ruleFiles.isEmpty && scanned.skills.isEmpty && scanned.servers.isEmpty && scanned.findings.isEmpty)
     }
 
-    /// Recommendations come from the checkup, or from the four questions when there was nothing to check.
+    /// Recommendations come from the checkup, or from the questions when there was nothing to check.
     var catalog: [CatalogItem] {
         if scenario == .experienced || hasRestored { return SampleCatalog.all }
         let work = answers?.work ?? []
@@ -126,7 +142,7 @@ final class AppStore {
     }
 
     func openCount(in tab: CheckupTab) -> Int { findings(in: tab).count { state(of: $0) == .open } }
-    func openCount(for tool: AITool) -> Int { openFindings.count { $0.tools.contains(tool) } }
+    func openCount(for tool: AITool) -> Int { openProblems.count { $0.tools.contains(tool) } }
 
     func ruleCount(for tool: AITool) -> Int { ruleFiles.count { $0.agents.contains(tool) } }
 
@@ -175,13 +191,14 @@ final class AppStore {
         isRunningAICheck = false
         hasRunAICheck = false
         newFromAI = 0
+        newFindings = []
+        news = []
         answers = nil
         setupItems = []
         installing = []
         accountEmail = nil
-        devices = []
+        cloud = nil
         hasRestored = false
-        syncedKinds = Set(AssetKind.allCases)
         history = []
         if !isDemo { useThisMac() }
     }
@@ -193,7 +210,12 @@ final class AppStore {
 
     private func useAccountHere() {
         accountEmail = service.email
-        if isSignedIn { aiSource = .account }
+        if let provider = apiKeys.current {
+            aiSource = .apiKey(provider)
+        } else if isSignedIn {
+            aiSource = .account
+        }
+        cloud = accountEmail.map { CloudStore(service: service, home: home, account: service.accountID(of: $0)) }
     }
 
     // MARK: Scan
@@ -227,6 +249,10 @@ final class AppStore {
         hasRunAICheck = false
         isRunningAICheck = false
         aiProblem = nil
+        let known = KnownFindings(home: home)
+        newFindings = known.new(in: findings, isOpen: true)
+        known.save(findings)
+        updateNews()
     }
 
     private func scanFiles() async -> ScanResult {
@@ -248,6 +274,8 @@ final class AppStore {
                 return old.needsAI || state(of: old) != .open ? old : new
             }
             withAnimation(.smooth) { findings = kept + fresh }
+            // The user is looking at them, so a reminder would come too late.
+            KnownFindings(home: home).save(result.findings)
             if let checkupTab, findings(in: checkupTab).isEmpty { closeReview() }
         }
     }
@@ -293,25 +321,48 @@ final class AppStore {
 
     // MARK: AI check
 
-    func useAPIKey(_ provider: APIProvider) {
+    /// The providers there is a key for on this Mac.
+    var savedKeys: [APIProvider] { isDemo ? [] : apiKeys.providers }
+
+    /// Asks the provider whether the key works before it is kept.
+    func addKey(_ key: String, for provider: APIProvider) async throws(ServiceProblem) {
+        if !isDemo {
+            do throws(ProviderProblem) { try await ProviderService(call: call(to: provider), key: key).checkKey() } catch { throw ServiceProblem(error, from: provider) }
+            apiKeys.save(key, for: provider)
+        }
         aiSource = .apiKey(provider)
     }
 
+    func useKey(for provider: APIProvider) {
+        if !isDemo { apiKeys.use(provider) }
+        aiSource = .apiKey(provider)
+    }
+
+    func removeKey(for provider: APIProvider) {
+        apiKeys.remove(provider)
+        if aiSource == .apiKey(provider) { aiSource = isSignedIn ? .account : .none }
+    }
+
     func useAccountForAI() {
+        if !isDemo { apiKeys.useNone() }
         aiSource = .account
     }
 
-    /// Sends the files to our server and shows what comes back.
-    func runAICheck(of files: [RuleFile]) {
+    private func call(to provider: APIProvider) -> ProviderCall {
+        ProviderCall(provider: provider, server: UserDefaults.standard.string(forKey: "atProvider").flatMap(URL.init))
+    }
+
+    /// Asks AI about what the user agreed to send, and shows what comes back.
+    func runAICheck(of input: CheckInput) {
         showAICheck()
         checkTask?.cancel()
-        // As they are now. The scan may be a while ago.
-        let files = files.compactMap(\.current)
         checkTask = Task {
+            // As they are now. The scan may be a while ago.
+            let input = await input.cleaned()
             do throws(ServiceProblem) {
-                let answer = try await service.check(files)
+                let problems = try await ask(about: input)
                 if Task.isCancelled { return }
-                finishAICheck(with: answer.findings.compactMap { Finding($0, files: files) })
+                finishAICheck(with: problems.compactMap { Finding($0, input: input, home: home) })
             } catch {
                 if Task.isCancelled { return }
                 if error == .signedOut { forgetAccount() }
@@ -323,12 +374,24 @@ final class AppStore {
         }
     }
 
+    private func ask(about input: CheckInput) async throws(ServiceProblem) -> [CheckAnswer.Problem] {
+        guard case .apiKey(let provider) = aiSource else { return try await service.check(input).findings }
+        guard let key = apiKeys[provider] else {
+            removeKey(for: provider)
+            throw .noKey(provider)
+        }
+        await refreshGuidance()
+        do throws(ProviderProblem) {
+            return try await ProviderService(call: call(to: provider), key: key).check(input, guidance: guidance.current)
+        } catch {
+            throw ServiceProblem(error, from: provider)
+        }
+    }
+
     private func finishAICheck(with found: [Finding]) {
         let own = findings.filter { !$0.needsAI }
         // The scan may have noticed the same thing already.
-        let new = found.filter { finding in
-            !own.contains { known in finding.evidence.allSatisfy { quote in known.evidence.contains { $0.path == quote.path && $0.line == quote.line } } }
-        }
+        let new = found.filter { finding in !own.contains(where: finding.repeats) }
         withAnimation(.smooth) {
             isRunningAICheck = false
             findings = own + new
@@ -356,6 +419,25 @@ final class AppStore {
                 hasRunAICheck = true
             }
         }
+    }
+
+    // MARK: News
+
+    /// Asks the server what is new. Only for people who signed in, use their own key or turned reminders on.
+    func refreshGuidance() async {
+        await guidance.refresh(from: service)
+        updateNews()
+    }
+
+    var usesNetwork: Bool { !isDemo && (isSignedIn || !savedKeys.isEmpty || DailyReminder.isOn) }
+
+    private func updateNews() {
+        news = NewsFilter.unseen(guidance.current.news, for: foundTools.isEmpty ? Array(scanned.installs.keys) : foundTools)
+    }
+
+    func dismiss(_ item: Guidance.News) {
+        if !isDemo { NewsFilter.markSeen(item) }
+        withAnimation(.smooth) { news.removeAll { $0.id == item.id } }
     }
 
     // MARK: Reviewing
@@ -509,16 +591,42 @@ final class AppStore {
 
     // MARK: First setup
 
+    func openFirstSetup() {
+        withAnimation(.smooth) { stage = .firstSetup }
+    }
+
+    func skipFirstSetup() {
+        section = .checkup
+        openResults()
+    }
+
     func saveFirstSetup(_ answers: FirstSetupAnswers, for tools: Set<AITool>) {
+        if !isDemo { return writeFirstRules(answers.rulesText + "\n", for: tools) }
         self.answers = answers
         setupItems.removeAll { $0.id == "personal-rules" }
         setupItems.insert(SetupItem(
             id: "personal-rules", name: "Personal rules", kind: .rules,
-            location: "Made with four questions", supported: AITool.allCases, enabled: tools
+            location: "Made from your answers", supported: AITool.allCases, enabled: tools
         ), at: 0)
         record("Created your rules", files: AITool.allCases.filter(tools.contains).map(\.name), action: .firstSetup)
         section = MainSection.showsDiscover ? .discover : .setup
         openResults()
+    }
+
+    private func writeFirstRules(_ text: String, for tools: Set<AITool>) {
+        do throws(ChangeProblem) {
+            let change = try changer.apply(personalRules.actions(writing: text, for: tools), title: "Wrote your first rules", findingID: SavedChange.firstSetup)
+            history.insert(HistoryEntry(change, home: home), at: 0)
+            refresh()
+            section = .checkup
+            Task {
+                // The results page would say there is nothing here.
+                await refreshTask?.value
+                withAnimation(.smooth) { openResults() }
+            }
+        } catch {
+            changeProblem = error
+        }
     }
 
     // MARK: Account
@@ -528,14 +636,16 @@ final class AppStore {
     }
 
     func signIn(email: String, code: String) async throws(ServiceProblem) {
-        if isDemo {
+        if let scenario {
             accountEmail = email
-            devices = SampleSetup.devices
-            if hasSetupInCloud { sheet = .newDevice }
+            cloud = CloudStore(service: SampleBackupService(scenario: scenario, speed: speed), home: SampleBackup.home, account: nil)
         } else {
             try await service.signIn(email: email, code: code)
             useAccountHere()
         }
+        await cloud?.load()
+        // Someone with an empty Mac signs in to get the setup back.
+        if stage == .summary, hasSetupInCloud { sheet = .restore(nil) }
     }
 
     func signOut() {
@@ -545,16 +655,60 @@ final class AppStore {
 
     private func forgetAccount() {
         accountEmail = nil
-        devices = []
+        cloud = nil
         if aiSource == .account { aiSource = .none }
     }
 
-    func restoreFromCloud(includingCommands: Bool) {
-        foundTools = foundTools.isEmpty ? [.claude, .codex] : foundTools
-        setupItems = SampleSetup.experienced.filter { includingCommands || $0.kind != .mcp }
-        devices = SampleSetup.devicesAfterRestore
-        hasRestored = true
-        record("Restored from Studio Mac", files: ["\(setupItems.count) items"], action: .restore)
+    // MARK: Backup
+
+    /// Looks at the account again, and asks about a computer that wants to be let in.
+    func checkCloud() async {
+        guard let cloud else { return }
+        await cloud.load()
+        if cloud.problem == .signedOut, !isDemo { return forgetAccount() }
+        if sheet == nil, stage == .main, let request = cloud.newRequest { sheet = .approve(request) }
+    }
+
+    func prepareBackup() async {
+        await cloud?.prepare(scanned)
+    }
+
+    func backUp() async {
+        guard let cloud else { return }
+        // As it is now. The scan may be a while ago.
+        await cloud.backUp(isDemo ? SampleBackup.scan : scanFiles())
+        if cloud.recoveryCode != nil { sheet = .recoveryCode }
+    }
+
+    func restorePlan(for backup: BackupStatus.Saved) async throws(ServiceProblem) -> RestorePlan {
+        guard let cloud else { throw .signedOut }
+        return try await cloud.plan(for: backup.id, scan: isDemo ? SampleBackup.scan : scanFiles())
+    }
+
+    /// Brings over what the user chose. Returns what is left for them to do.
+    func restore(_ plan: RestorePlan, chosen: Set<RestoreEntry.ID>, keys: [RestoreEntry.ID: [String: String]], from backup: BackupStatus.Saved) throws(ChangeProblem) -> [RestoreTodo] {
+        let title = "Restored from \(backup.device)"
+        if isDemo {
+            foundTools = foundTools.isEmpty ? [.claude, .codex] : foundTools
+            setupItems = SampleSetup.experienced
+            hasRestored = true
+            record(title, files: ["\(chosen.count) items"], action: .restore)
+        } else {
+            let actions = try plan.actions(for: chosen, keys: keys, home: home)
+            if !actions.isEmpty {
+                let change = try changer.apply(actions, title: title, findingID: SavedChange.restore)
+                history.insert(HistoryEntry(change, home: home), at: 0)
+                refresh()
+            }
+        }
+        let programs = MacScanner(home: home.url).programs
+        return plan.todos(after: chosen, keys: keys) { !isDemo && programs.isMissing($0) == true }
+    }
+
+    func finishRestore() {
+        sheet = nil
+        section = isDemo ? .setup : .checkup
+        openResults()
     }
 
     // MARK: History

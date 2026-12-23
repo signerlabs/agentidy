@@ -27,15 +27,6 @@ enum SampleSetup {
         }
     }
 
-    static let devices: [Device] = [
-        Device(id: "this", name: "This Mac", symbol: "macbook", lastSynced: "Just now", isCurrent: true)
-    ]
-
-    static let devicesAfterRestore: [Device] = [
-        Device(id: "this", name: "This Mac", symbol: "macbook", lastSynced: "Just now", isCurrent: true),
-        Device(id: "studio", name: "Studio Mac", symbol: "macmini", lastSynced: "Yesterday at 6:12 PM")
-    ]
-
     /// Paths shown while the mock scan runs.
     static let scanPaths = [
         "/Applications", "~/.claude", "~/.codex", "~/.gemini",

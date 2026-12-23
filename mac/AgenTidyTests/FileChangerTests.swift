@@ -127,6 +127,67 @@ struct FileChangerTests {
 
     // MARK: Helpers
 
+    @Test func setsAFolderAsideAndBringsItBack() throws {
+        try home.write("old", to: ".claude/skills/x/SKILL.md")
+        try home.write("more", to: ".claude/skills/x/docs/a.md")
+        let before = try home.contents()
+        let change = try changer.apply([.setAside(home[".claude/skills/x"])], title: "", findingID: "")
+        #expect(home.children(".claude/skills") == [])
+        _ = try changer.undo(change)
+        #expect(try home.contents() == before)
+    }
+
+    @Test func putsAnotherFolderInThePlaceOfOne() throws {
+        try home.write("old", to: ".claude/skills/x/SKILL.md")
+        try home.write("more", to: ".claude/skills/x/docs/a.md")
+        let before = try home.contents(), folder = home[".claude/skills/x"]
+        let change = try changer.apply([
+            .setAside(folder),
+            .createFile(folder.appending(path: "SKILL.md"), Data("new".utf8), isExecutable: false),
+            .createFile(folder.appending(path: "bin/run.sh"), Data("echo".utf8), isExecutable: true)
+        ], title: "", findingID: "")
+        #expect(home.text(".claude/skills/x/SKILL.md") == "new" && home.children(".claude/skills/x") == ["SKILL.md", "bin"])
+        #expect(try permissions(".claude/skills/x/bin/run.sh") == 0o700)
+
+        // Something of the user's own in there is never lost.
+        try home.write("mine", to: ".claude/skills/x/mine.md")
+        #expect(throws: ChangeProblem.self) { try changer.undo(change) }
+        #expect(home.text(".claude/skills/x/mine.md") == "mine")
+        try FileManager.default.removeItem(at: home[".claude/skills/x/mine.md"])
+        _ = try changer.undo(change)
+        #expect(try home.contents() == before)
+    }
+
+    @Test func replacesAWholeFileAndTakesItBack() throws {
+        try home.write("mine", to: "real.md")
+        try home.link("linked.md", to: "real.md")
+        let change = try changer.apply([.replaceFile(home["linked.md"], Data("theirs".utf8))], title: "", findingID: "")
+        // The link stays a link.
+        #expect(home.text("real.md") == "theirs" && home.text("linked.md") == "theirs")
+        #expect((try? FileManager.default.destinationOfSymbolicLink(atPath: home["linked.md"].path)) != nil)
+        _ = try changer.undo(change)
+        #expect(home.text("real.md") == "mine")
+    }
+
+    @Test func leavesNoEmptyFoldersBehind() throws {
+        try home.write("x", to: "a.md")
+        let before = try home.contents()
+        let change = try changer.apply([.create(home[".codex/deep/AGENTS.md"], "x")], title: "", findingID: "")
+        _ = try changer.undo(change)
+        #expect(try home.contents() == before && !home.children(".").contains(".codex"))
+    }
+
+    @Test func putsEverythingBackWhenOnePartFails() throws {
+        try home.write("old", to: ".claude/skills/x/SKILL.md")
+        try home.write("file", to: "blocked")
+        let before = try home.contents()
+        #expect(throws: ChangeProblem.self) {
+            try changer.apply([.setAside(home[".claude/skills/x"]), .create(home["blocked/inside.md"], "x")], title: "", findingID: "")
+        }
+        #expect(try home.contents() == before)
+        #expect(changer.load().isEmpty)
+    }
+
     private func edit(_ path: String, line: Int, _ removed: [String], _ added: [String]) -> FileAction {
         .edit(home[path], [LineEdit(line: line, removed: removed, added: added, in: TextFile(home[path]).map { TextLines($0.text).lines } ?? [])])
     }

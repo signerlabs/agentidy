@@ -6,7 +6,7 @@ struct CheckupDoneView: View {
 
     var body: some View {
         VStack(spacing: Metrics.large) {
-            Image(store.hasSetup ? "Art/check" : "Art/kind-rules")
+            Image(store.needsFirstRules ? "Art/kind-rules" : "Art/check")
                 .resizable()
                 .interpolation(.high)
                 .scaledToFit()
@@ -19,14 +19,14 @@ struct CheckupDoneView: View {
                     .foregroundStyle(.white.opacity(0.86))
             }
             HStack(spacing: Metrics.small) {
-                if store.hasSetup, MainSection.showsDiscover {
+                if store.needsFirstRules {
+                    Button("Set Up", action: store.openFirstSetup)
+                        .buttonStyle(.pill(.light, isLarge: true))
+                        .accessibilityIdentifier("checkup.toFirstSetup")
+                } else if MainSection.showsDiscover {
                     Button("See Picks") { store.section = .discover }
                         .buttonStyle(.pill(.light, isLarge: true))
                         .accessibilityIdentifier("checkup.toDiscover")
-                } else if !store.hasSetup {
-                    Button("Set Up") { store.stage = .firstSetup }
-                        .buttonStyle(.pill(.light, isLarge: true))
-                        .accessibilityIdentifier("checkup.toFirstSetup")
                 }
                 if !store.closedFindings.isEmpty {
                     Button("Review") { store.review(.all) }

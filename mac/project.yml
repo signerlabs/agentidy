@@ -23,7 +23,14 @@ targets:
   AgenTidy:
     type: application
     platform: macOS
-    sources: [AgenTidy]
+    sources:
+      - AgenTidy
+      # Runs the daily check once the user has turned it on.
+      - path: LaunchAgents
+        buildPhase:
+          copyFiles:
+            destination: wrapper
+            subpath: Contents/Library/LaunchAgents
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.signerlabs.agentidy
@@ -43,15 +50,32 @@ targets:
       - AgenTidy/Scan
       - AgenTidy/Checks
       - AgenTidy/Files
+      - AgenTidy/Backup
+      - AgenTidy/Service/AnswerChecker.swift
       - AgenTidy/Service/CheckAnswer.swift
+      - AgenTidy/Service/CheckInput.swift
+      - AgenTidy/Service/Guidance.swift
+      - AgenTidy/Service/ProviderCall.swift
+      - AgenTidy/Service/ProviderProblem.swift
+      - AgenTidy/Service/ProviderService.swift
+      - AgenTidy/Service/KnownFindings.swift
+      - AgenTidy/Service/NewsFilter.swift
+      - AgenTidy/Service/RawAnswer.swift
+      - path: AgenTidy/Resources/Guidance.json
+        buildPhase: resources
       - AgenTidy/Model/AITool.swift
+      - AgenTidy/Model/APIProvider.swift
       - AgenTidy/Model/AssetKind.swift
+      - AgenTidy/Model/CatalogCategory.swift
+      - AgenTidy/Model/CatalogItem.swift
       - AgenTidy/Model/DiffLine.swift
       - AgenTidy/Model/Evidence.swift
       - AgenTidy/Model/FileAction.swift
       - AgenTidy/Model/FileChange.swift
       - AgenTidy/Model/Finding.swift
       - AgenTidy/Model/FindingGroup.swift
+      - AgenTidy/Model/FirstSetupAnswers.swift
+      - AgenTidy/Model/FixInput.swift
       - AgenTidy/Model/FixOption.swift
       - AgenTidy/Model/LineEdit.swift
       - AgenTidy/Model/MCPServer.swift

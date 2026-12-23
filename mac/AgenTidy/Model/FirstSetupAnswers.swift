@@ -52,17 +52,26 @@ struct FirstSetupAnswers: Equatable {
 
     var work: Set<Work> = [.writing]
     var language = "English"
+    /// The language for texts that other people read. Nil when it is the same.
+    var publishLanguage: String?
     var style = Style.short
     var boundaries = Set(Boundary.allCases)
+    /// Anything else, in the user's own words.
+    var more = ""
 
     var rulesText: String {
         let topics = Work.allCases.filter(work.contains).map { $0.rawValue.lowercased() }
-        var sections = ["# About me" + (topics.isEmpty ? "" : "\nI mostly use my agent for \(topics.formatted()).")]
-        sections.append("# How to work with me\nReply in \(language).\n\(style.rule)")
+        var sections = topics.isEmpty ? [] : ["# About me\nI mostly use my agent for \(topics.formatted())."]
+        var habits = ["Reply in \(language)."]
+        if let publishLanguage, publishLanguage != language { habits.append("Write texts for other people in \(publishLanguage), unless I say otherwise.") }
+        habits.append(style.rule)
+        sections.append("# How to work with me\n" + habits.joined(separator: "\n"))
         let limits = Boundary.allCases.filter(boundaries.contains).map(\.rule)
         if !limits.isEmpty {
             sections.append("# Always check first\n" + limits.joined(separator: "\n"))
         }
+        let more = more.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !more.isEmpty { sections.append("# Also\n" + more) }
         return sections.joined(separator: "\n\n")
     }
 }

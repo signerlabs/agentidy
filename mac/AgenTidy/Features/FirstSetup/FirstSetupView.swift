@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Four questions on the left, the resulting rules on a sheet of paper on the right.
+/// Questions on the left, the resulting rules on a sheet of paper on the right.
 struct FirstSetupView: View {
     @Environment(AppStore.self) private var store
     @State private var answers = FirstSetupAnswers()
@@ -30,6 +30,12 @@ struct FirstSetupView: View {
                             choice(language, isOn: answers.language == language) { answers.language = language }
                         }
                     }
+                    question("Write for others in") {
+                        choice("The same", isOn: answers.publishLanguage == nil) { answers.publishLanguage = nil }
+                        ForEach(languages.filter { $0 != answers.language }, id: \.self) { language in
+                            choice(language, isOn: answers.publishLanguage == language, name: "publish.\(language)") { answers.publishLanguage = language }
+                        }
+                    }
                     question("Keep answers") {
                         ForEach(FirstSetupAnswers.Style.allCases) { style in
                             choice(style.rawValue, isOn: answers.style == style) { answers.style = style }
@@ -39,6 +45,15 @@ struct FirstSetupView: View {
                         ForEach(FirstSetupAnswers.Boundary.allCases) { boundary in
                             choice(boundary.rawValue, isOn: answers.boundaries.contains(boundary)) { answers.boundaries.formSymmetricDifference([boundary]) }
                         }
+                    }
+                    question("Anything else") {
+                        TextField("Anything else", text: $answers.more, prompt: Text("In your own words").foregroundStyle(.white.opacity(0.5)), axis: .vertical)
+                            .textFieldStyle(.plain)
+                            .font(.system(size: 16))
+                            .lineLimit(2...5)
+                            .padding(14)
+                            .background(.white.opacity(0.11), in: .rect(cornerRadius: Metrics.corner))
+                            .accessibilityIdentifier("firstSetup.more")
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -50,10 +65,15 @@ struct FirstSetupView: View {
 
             VStack(alignment: .leading, spacing: 20) {
                 paper
-                HStack(spacing: Metrics.small) {
-                    ForEach(store.foundTools) { tool in
-                        choice(tool.name, isOn: tools.contains(tool)) { tools.formSymmetricDifference([tool]) }
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(spacing: Metrics.small) {
+                        ForEach(store.toolsWithoutRules) { tool in
+                            choice(tool.name, isOn: tools.contains(tool)) { tools.formSymmetricDifference([tool]) }
+                        }
                     }
+                    Text("Saved as a new file for each agent. You can undo it in History.")
+                        .font(.detail)
+                        .foregroundStyle(.white.opacity(0.7))
                 }
                 HStack(spacing: Metrics.small) {
                     Button {
@@ -66,7 +86,7 @@ struct FirstSetupView: View {
                     .keyboardShortcut(.defaultAction)
                     .disabled(tools.isEmpty)
                     .accessibilityIdentifier("firstSetup.save")
-                    Button("Skip", action: store.openResults)
+                    Button("Skip", action: store.skipFirstSetup)
                         .buttonStyle(.pill(.quiet, isLarge: true))
                         .accessibilityIdentifier("firstSetup.skip")
                 }
@@ -79,7 +99,8 @@ struct FirstSetupView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .foregroundStyle(.white)
         .environment(\.colorScheme, .dark)
-        .onAppear { tools = Set(store.foundTools) }
+        .onAppear { tools = Set(store.toolsWithoutRules) }
+        .onChange(of: answers.language) { if answers.publishLanguage == answers.language { answers.publishLanguage = nil } }
     }
 
     private var paper: some View {
@@ -120,10 +141,10 @@ struct FirstSetupView: View {
         }
     }
 
-    private func choice(_ title: String, isOn: Bool, action: @escaping () -> Void) -> some View {
+    private func choice(_ title: String, isOn: Bool, name: String? = nil, action: @escaping () -> Void) -> some View {
         ChoicePill(title: title, isOn: isOn) {
             withAnimation(.smooth(duration: 0.2), action)
         }
-        .accessibilityIdentifier("firstSetup.\(title)")
+        .accessibilityIdentifier("firstSetup.\(name ?? title)")
     }
 }
