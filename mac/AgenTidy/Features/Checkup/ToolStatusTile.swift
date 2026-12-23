@@ -16,9 +16,9 @@ struct ToolStatusTile: View {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(tool.name)
                         .font(.itemTitle)
-                    Text(count > 0 ? "\(count) to fix" : store.hasSetup ? "All good" : "Nothing set up")
+                    Text(status(count))
                         .font(.system(size: 14))
-                        .foregroundStyle(count == 0 && store.hasSetup ? Color.mint : .white.opacity(0.78))
+                        .foregroundStyle(count == 0 && isKnownGood ? Color.mint : .white.opacity(0.78))
                         .contentTransition(.numericText())
                 }
             }
@@ -46,5 +46,17 @@ struct ToolStatusTile: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .background(.white.opacity(0.08), in: .rect(cornerRadius: 18))
         .accessibilityElement(children: .combine)
+    }
+
+    private var isKnownGood: Bool {
+        store.isDemo ? store.hasSetup : store.hasRunAICheck && store.ruleCount(for: tool) > 0
+    }
+
+    private func status(_ count: Int) -> String {
+        if count > 0 { return "\(count) to fix" }
+        if isKnownGood { return "All good" }
+        if store.isDemo { return "Nothing set up" }
+        let rules = store.ruleCount(for: tool)
+        return rules == 0 ? "No rules" : rules == 1 ? "1 rule file" : "\(rules) rule files"
     }
 }

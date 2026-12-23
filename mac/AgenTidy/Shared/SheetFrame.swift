@@ -24,17 +24,17 @@ struct SheetFrame<Content: View, Actions: View>: View {
             .padding([.horizontal, .top], 28)
             .padding(.bottom, Metrics.medium + 2)
 
-            ScrollView {
-                VStack(alignment: .leading, spacing: Metrics.medium) {
-                    content
+            CappedHeight(limit: 480) {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: Metrics.medium) {
+                        content
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 28)
+                    .padding(.bottom, Metrics.large)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 28)
-                .padding(.bottom, Metrics.large)
+                .scrollBounceBehavior(.basedOnSize)
             }
-            .scrollBounceBehavior(.basedOnSize)
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(maxHeight: 480)
 
             HStack(spacing: Metrics.small) {
                 actions

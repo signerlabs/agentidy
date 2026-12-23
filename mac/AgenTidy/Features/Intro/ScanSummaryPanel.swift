@@ -9,7 +9,12 @@ struct ScanSummaryPanel: View {
         VStack(alignment: .leading, spacing: Metrics.large) {
             IntroHeading(title: "Nothing set up yet", subtitle: subtitle)
             HStack(spacing: Metrics.small) {
-                if store.hasSetupInCloud {
+                if !store.isDemo {
+                    Button("Scan Again", action: store.scan)
+                        .buttonStyle(.pill(.light, isLarge: true))
+                        .keyboardShortcut(.defaultAction)
+                        .accessibilityIdentifier("summary.scanAgain")
+                } else if store.hasSetupInCloud {
                     Button("Restore My Setup") { store.sheet = .newDevice }
                         .buttonStyle(.pill(.light, isLarge: true))
                         .keyboardShortcut(.defaultAction)
@@ -32,15 +37,18 @@ struct ScanSummaryPanel: View {
                     }
                 }
             }
-            Button("Skip", action: store.openResults)
-                .buttonStyle(.plain)
-                .foregroundStyle(.white.opacity(0.72))
-                .accessibilityIdentifier("summary.skip")
+            if store.isDemo {
+                Button("Skip", action: store.openResults)
+                    .buttonStyle(.plain)
+                    .foregroundStyle(.white.opacity(0.72))
+                    .accessibilityIdentifier("summary.skip")
+            }
         }
         .animation(.smooth, value: store.isSignedIn)
     }
 
     private var subtitle: String {
+        if !store.isDemo { return "Your agents have no rules on this Mac, so there’s nothing to check." }
         guard let email = store.accountEmail else {
             return "Your agents don’t know how you like to work. Answer four questions, or restore a setup you saved before."
         }

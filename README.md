@@ -6,7 +6,7 @@ AgenTidy is an open-source desktop app that scans your computer for agents such 
 
 Website: [agentidy.app](https://agentidy.app)
 
-> **Status: early prototype.** [`mac/`](mac) holds a clickable mock of the Mac app that runs on sample data. It does not scan or change anything on your computer, and there are no downloads yet. The rest of this README describes what we intend to build, and the scope of the first release is not final.
+> **Status: early prototype.** [`mac/`](mac) holds the Mac app. It finds Claude Code, Codex and Gemini on your Mac and reads their rule files. Once you sign in with your email, it can also have AI check those rules. It never changes your files. Skills, MCP servers, plugins, first setup and sync only work with sample data so far, and there are no downloads yet. The rest of this README describes what we intend to build, and the scope of the first release is not final.
 
 ## Why
 
@@ -50,7 +50,7 @@ AgenTidy syncs only agent configuration. It does not sync your work, such as cod
 - **Clear about sync.** Sync is only for signed-in users and runs on a service we host. It is not end-to-end encrypted, so the server can read what you sync. The apps are open source; the sync service is not.
 - **You see what gets installed.** Before installing a recommendation, AgenTidy shows where it comes from and what it will run on your computer.
 - **Honest status.** "Copied", "recognized by the agent" and "tested" are different things and are shown separately.
-- **Secrets are not ordinary settings.** Tokens and login sessions are kept apart from the configuration that syncs.
+- **Secrets are not ordinary settings.** Tokens and login sessions are kept apart from the configuration that syncs. Before an AI check, AgenTidy replaces the keys and passwords it recognizes with `[removed]`. It can miss some, so you choose which files are sent.
 - **Native.** Each app is built with its own system's interface framework and follows its conventions.
 
 ## Supported agents
@@ -59,16 +59,21 @@ The first release is planned to support Claude Code, Codex and Gemini from Googl
 
 The same agent can be on a computer twice, once in the terminal and once inside its desktop app, and the two update separately. AgenTidy will list both versions and report a problem they share only once. It looks at agents installed on your computer, so it has nothing to check if you only use them in a browser.
 
-## Try the Mac mock
+## Try the Mac app
 
 You need macOS 15 or later and Xcode 27.
 
 1. Open `mac/AgenTidy.xcodeproj` and run the `AgenTidy` scheme.
-2. Use the **Demo** menu to switch between four starting points: someone with a lot set up, someone new to agents, an existing user on a new Mac, and someone with no agents installed. The second and third look the same until you sign in, because nothing on a new Mac says whether you have used AgenTidy before.
+2. Scan your own Mac. This only reads files, and nothing leaves your computer unless you sign in, choose the files and press **Send**.
+3. Use the **Demo** menu to switch to sample data, with four starting points: someone with a lot set up, someone new to agents, an existing user on a new Mac, and someone with no agents installed. The second and third look the same until you sign in, because nothing on a new Mac says whether you have used AgenTidy before. **This Mac** in the same menu takes you back.
 
 The screen for recommendations is hidden for now. To see it, set `showsDiscover` to `true` in `mac/AgenTidy/Model/MainSection.swift`.
 
-Every file, finding and catalog item in the mock is invented. Sign-in accepts any email and any code, and nothing you type is saved or sent. Please don't enter a real API key.
+Every file, finding and catalog item in the sample data is invented. With sample data, sign-in accepts any email and any code, and nothing you type is saved or sent. Please don't enter a real API key.
+
+To scan another folder as if it were your home folder, start the app with `-atHome <folder>`. The tests in `mac/AgenTidyTests` cover the scan and the removal of keys, and never look at your real home folder.
+
+Builds are signed to run on your own Mac only, so you don't need a developer account. The Keychain may ask again after each build, because macOS sees it as a new app. To avoid that, put your own `CODE_SIGN_IDENTITY` and `DEVELOPMENT_TEAM` in `mac/Signing.local.xcconfig`, which Git ignores.
 
 The Xcode project is generated from `mac/project.yml` with [XcodeGen](https://github.com/yonaskolb/XcodeGen). Run `xcodegen generate` in `mac/` after adding or removing files.
 

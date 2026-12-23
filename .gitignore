@@ -3,6 +3,7 @@
 
 # Xcode and Swift
 xcuserdata/
+*.local.xcconfig
 DerivedData/
 .build/
 .swiftpm/

@@ -24,7 +24,7 @@ struct AICheckTile: View {
                     ProgressView()
                         .controlSize(.small)
                 } else {
-                    Button(store.hasRunAICheck ? "Check Again…" : "Start…") { store.sheet = .aiSetup }
+                    Button(store.hasRunAICheck ? "Check Again…" : store.aiProblem == nil ? "Start…" : "Try Again…") { store.sheet = .aiSetup }
                         .buttonStyle(.pill(store.hasRunAICheck ? .quiet : .light))
                         .accessibilityIdentifier("checkup.ai")
                 }
@@ -62,12 +62,15 @@ struct AICheckTile: View {
 
     private var title: String {
         if store.isRunningAICheck { return "Reading your rules…" }
+        if store.aiProblem != nil { return "The check didn’t finish" }
         return store.hasRunAICheck ? "Checked with AI" : "Check rules with AI"
     }
 
     private var detail: String {
-        if store.isRunningAICheck { return "Usually under a minute." }
+        if store.isRunningAICheck { return store.isDemo ? "Usually under a minute." : "This can take a minute or two." }
+        if let problem = store.aiProblem { return problem.message }
         guard store.hasRunAICheck else { return "Finds rules that are unclear, outdated or in conflict." }
-        return store.newFromAI == 0 ? "Nothing new." : "\(store.newFromAI) more found."
+        if store.isDemo { return store.newFromAI == 0 ? "Nothing new." : "\(store.newFromAI) more found." }
+        return store.newFromAI == 0 ? "Nothing to fix." : "\(store.newFromAI) found."
     }
 }

@@ -35,6 +35,6 @@ struct ReviewView: View {
 
     private var tabs: [CapsuleOption<CheckupTab>] {
         [CapsuleOption(value: .all, title: "All", count: store.openCount(in: .all))]
-            + FindingGroup.allCases.map { CapsuleOption(value: .group($0), title: $0.title, count: store.openCount(in: .group($0))) }
+            + store.groups.map { CapsuleOption(value: .group($0), title: $0.title, count: store.openCount(in: .group($0))) }
     }
 }

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Switches the mock's starting point.
+/// Switches between this Mac and the sample setups.
 struct DemoMenu: View {
     @Environment(AppStore.self) private var store
 
@@ -13,7 +13,7 @@ struct DemoMenu: View {
         .buttonStyle(.pill(.quiet))
         .labelStyle(.titleAndIcon)
         .fixedSize()
-        .help("Sample data")
+        .help("Switch to sample data")
         .accessibilityIdentifier("demo.menu")
     }
 }

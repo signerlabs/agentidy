@@ -19,7 +19,7 @@ struct AgenTidyApp: App {
                     .keyboardShortcut("r")
             }
             CommandMenu("Go") {
-                ForEach(Array(MainSection.visible.enumerated()), id: \.element) { index, section in
+                ForEach(Array(store.visibleSections.enumerated()), id: \.element) { index, section in
                     Button(section.title) { store.section = section }
                         .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")))
                 }

@@ -1,13 +1,24 @@
 import SwiftUI
 
-/// Holds everything the mock shows. Nothing here reads or writes the user's files.
+/// Holds everything the app shows: this Mac's own setup, or a sample one from the Demo menu.
+/// Files are only read, never written.
 @Observable
 final class AppStore {
     // MARK: Demo switches
 
-    private(set) var scenario = DemoScenario.experienced
+    /// The sample setup being shown. Nil for this Mac.
+    private(set) var scenario: DemoScenario?
     /// Shortens waits when UI tests run.
     private let speed: Double
+
+    // MARK: This Mac
+
+    private let service: AgenTidyService
+    private(set) var ruleFiles: [RuleFile] = []
+    private var installsHere: [AITool: [ToolInstall]] = [:]
+    /// Why the last AI check gave no result.
+    private(set) var aiProblem: ServiceProblem?
+    private var checkTask: Task<Void, Never>?
 
     // MARK: Navigation
 
@@ -51,11 +62,24 @@ final class AppStore {
 
     private(set) var history: [HistoryEntry] = []
 
-    init(arguments: [String] = ProcessInfo.processInfo.arguments) {
-        speed = arguments.contains("-atFastDemo") ? 0.1 : 1
+    init(arguments: [String] = ProcessInfo.processInfo.arguments, service: AgenTidyService = AgenTidyService()) {
+        self.service = service
+        let isFastDemo = arguments.contains("-atFastDemo")
+        speed = isFastDemo ? 0.1 : 1
+        scenario = isFastDemo ? .experienced : nil
+        if !isFastDemo { useAccountHere() }
     }
 
     // MARK: Derived
+
+    var isDemo: Bool { scenario != nil }
+    /// Changing files, first setup, sync and history only work with sample data so far.
+    var visibleSections: [MainSection] { isDemo ? MainSection.visible : [.checkup] }
+    var scanSteps: [ScanStep] { isDemo ? ScanStep.allCases : [.tools, .rules] }
+    /// The scan of this Mac only looks for files. Whether they are any good is up to the AI check.
+    var isUnchecked: Bool { !isDemo && !hasRunAICheck }
+    /// The groups a check can find something in.
+    var groups: [FindingGroup] { isDemo ? FindingGroup.allCases : [.conflict, .tidy] }
 
     var isSignedIn: Bool { accountEmail != nil }
     /// Only the server can tell, so this is never true before signing in.
@@ -69,7 +93,7 @@ final class AppStore {
 
     var skippedCount: Int { visibleFindings.count { state(of: $0) == .skipped } }
     /// True once there are rules, skills or servers to look at on this Mac.
-    var hasSetup: Bool { !setupItems.isEmpty }
+    var hasSetup: Bool { isDemo ? !setupItems.isEmpty : !ruleFiles.isEmpty }
 
     /// Recommendations come from the checkup, or from the four questions when there was nothing to check.
     var catalog: [CatalogItem] {
@@ -97,13 +121,17 @@ final class AppStore {
     func openCount(in tab: CheckupTab) -> Int { findings(in: tab).count { state(of: $0) == .open } }
     func openCount(for tool: AITool) -> Int { openFindings.count { $0.tools.contains(tool) } }
 
-    func installs(of tool: AITool) -> [ToolInstall] { SampleSetup.installs(of: tool, in: scenario) }
+    func ruleCount(for tool: AITool) -> Int { ruleFiles.count { $0.agents.contains(tool) } }
+
+    func installs(of tool: AITool) -> [ToolInstall] {
+        if let scenario { SampleSetup.installs(of: tool, in: scenario) } else { installsHere[tool] ?? [] }
+    }
 
     func count(for step: ScanStep) -> Int {
         let items = itemsOnDisk
         return switch step {
         case .tools: foundTools.count
-        case .rules: items.count { $0.kind == .rules }
+        case .rules: isDemo ? items.count { $0.kind == .rules } : ruleFiles.count
         case .skills: items.count { $0.kind == .skill }
         case .mcp: items.count { $0.kind == .mcp }
         case .plugins: items.count { $0.kind == .plugin }
@@ -117,8 +145,13 @@ final class AppStore {
 
     // MARK: Demo
 
-    func start(_ scenario: DemoScenario) {
+    /// Shows a sample setup, or this Mac when there is none.
+    func start(_ scenario: DemoScenario?) {
         scanTask?.cancel()
+        checkTask?.cancel()
+        ruleFiles = []
+        installsHere = [:]
+        aiProblem = nil
         self.scenario = scenario
         stage = .welcome
         section = .checkup
@@ -142,6 +175,12 @@ final class AppStore {
         hasRestored = false
         syncedKinds = Set(AssetKind.allCases)
         history = []
+        if !isDemo { useAccountHere() }
+    }
+
+    private func useAccountHere() {
+        accountEmail = service.email
+        if isSignedIn { aiSource = .account }
     }
 
     // MARK: Scan
@@ -153,17 +192,37 @@ final class AppStore {
         foundTools = []
         checkupTab = nil
         withAnimation(.smooth) { stage = .scanning }
-        scanTask = Task { await runScan() }
+        scanTask = Task {
+            if let scenario {
+                await runScan(tools: scenario.installedTools, paths: SampleSetup.scanPaths)
+            } else {
+                let home = UserDefaults.standard.string(forKey: "atHome").map { URL(filePath: $0).standardizedFileURL } ?? .homeDirectory
+                let result = await Task.detached { MacScanner(home: home).scan() }.value
+                if Task.isCancelled { return }
+                useScan(result)
+                await runScan(tools: AITool.allCases.filter { result.installs[$0] != nil }, paths: result.visited)
+            }
+        }
     }
 
-    private func runScan() async {
-        let installed = scenario.installedTools
-        let paths = SampleSetup.scanPaths
+    /// A new scan starts a new checkup: the last one may be about files that have changed.
+    private func useScan(_ result: ScanResult) {
+        checkTask?.cancel()
+        installsHere = result.installs
+        ruleFiles = result.ruleFiles
+        findings = []
+        states = [:]
+        hasRunAICheck = false
+        isRunningAICheck = false
+        aiProblem = nil
+    }
+
+    private func runScan(tools installed: [AITool], paths: [String]) async {
         var pathIndex = 0
-        for step in ScanStep.allCases {
+        for step in scanSteps {
             withAnimation(.smooth) { scanStep = step }
             for tick in 0..<4 {
-                scanPath = paths[pathIndex % paths.count]
+                if !paths.isEmpty { scanPath = paths[pathIndex % paths.count] }
                 pathIndex += 1
                 await pause(0.26)
                 if Task.isCancelled { return }
@@ -207,12 +266,47 @@ final class AppStore {
         aiSource = .account
     }
 
-    func runAICheck() {
+    /// Sends the files to our server and shows what comes back.
+    func runAICheck(of files: [RuleFile]) {
+        showAICheck()
+        checkTask?.cancel()
+        checkTask = Task {
+            do throws(ServiceProblem) {
+                let answer = try await service.check(files)
+                if Task.isCancelled { return }
+                finishAICheck(with: answer.findings.map { Finding($0, files: files) })
+            } catch {
+                if Task.isCancelled { return }
+                if error == .signedOut { forgetAccount() }
+                withAnimation(.smooth) {
+                    isRunningAICheck = false
+                    aiProblem = error
+                }
+            }
+        }
+    }
+
+    private func finishAICheck(with found: [Finding]) {
+        withAnimation(.smooth) {
+            isRunningAICheck = false
+            findings = found
+            states = [:]
+            newFromAI = found.count
+            hasRunAICheck = true
+        }
+    }
+
+    private func showAICheck() {
         sheet = nil
         section = .checkup
         checkupTab = nil
+        aiProblem = nil
         openResults()
         isRunningAICheck = true
+    }
+
+    func runSampleAICheck() {
+        showAICheck()
         Task {
             await pause(3.2)
             withAnimation(.smooth) {
@@ -362,13 +456,27 @@ final class AppStore {
 
     // MARK: Account
 
-    func signIn(email: String) {
-        accountEmail = email
-        devices = SampleSetup.devices
-        if hasSetupInCloud { sheet = .newDevice }
+    func sendCode(to email: String) async throws(ServiceProblem) {
+        if !isDemo { try await service.sendCode(to: email) }
+    }
+
+    func signIn(email: String, code: String) async throws(ServiceProblem) {
+        if isDemo {
+            accountEmail = email
+            devices = SampleSetup.devices
+            if hasSetupInCloud { sheet = .newDevice }
+        } else {
+            try await service.signIn(email: email, code: code)
+            useAccountHere()
+        }
     }
 
     func signOut() {
+        if !isDemo { service.signOut() }
+        forgetAccount()
+    }
+
+    private func forgetAccount() {
         accountEmail = nil
         devices = []
         if aiSource == .account { aiSource = .none }

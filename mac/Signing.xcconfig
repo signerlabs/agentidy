@@ -1,0 +1,6 @@
+// Builds are signed to run on this Mac only, so nobody needs a developer account.
+// macOS then sees every build as a new app, and the Keychain asks again after each one.
+// To avoid that, put your own CODE_SIGN_IDENTITY and DEVELOPMENT_TEAM in Signing.local.xcconfig.
+CODE_SIGN_STYLE = Manual
+CODE_SIGN_IDENTITY = -
+#include? "Signing.local.xcconfig"

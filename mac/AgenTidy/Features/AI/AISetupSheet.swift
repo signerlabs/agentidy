@@ -9,9 +9,10 @@ struct AISetupSheet: View {
     @State private var step = Step.choose
     @State private var provider = APIProvider.claude
     @State private var key = ""
-    @State private var sentFiles = Set(AISetupSheet.allFiles)
+    /// The files to leave out. Everything else is sent.
+    @State private var heldBack: Set<String> = []
 
-    private static let allFiles = [
+    private static let sampleFiles = [
         "~/.claude/CLAUDE.md", "~/.codex/AGENTS.md",
         "~/Projects/newsletter/CLAUDE.md", "~/Projects/newsletter/AGENTS.md", "~/Projects/shop-site/CLAUDE.md"
     ]
@@ -31,9 +32,10 @@ struct AISetupSheet: View {
                 if store.isSignedIn { useAccount() } else { step = .signIn }
             }
             .accessibilityIdentifier("ai.account")
-            AIChoiceRow(symbol: "key", title: "My API key", detail: "Claude, OpenAI or Gemini") {
+            AIChoiceRow(symbol: "key", title: "My API key", detail: store.isDemo ? "Claude, OpenAI or Gemini" : "Coming later") {
                 step = .apiKey
             }
+            .disabled(!store.isDemo)
             .accessibilityIdentifier("ai.key")
         } actions: {
             Spacer()
@@ -48,7 +50,7 @@ struct AISetupSheet: View {
             SecureField("\(provider.name) API key", text: $key)
                 .largeField()
                 .accessibilityIdentifier("ai.keyField")
-            Label("Mock. Don’t enter a real key.", systemImage: "theatermasks")
+            Label("Sample data. Don’t enter a real key.", systemImage: "theatermasks")
                 .font(.detail)
                 .foregroundStyle(.secondary)
         } actions: {
@@ -68,31 +70,53 @@ struct AISetupSheet: View {
 
     private var confirmStep: some View {
         SheetFrame(title: "Send these files?", subtitle: recipient) {
+            // Above the files, where a long list can't push it out of sight.
+            if isTooMuch {
+                Label("Too much for one check. Turn some off.", systemImage: "exclamationmark.circle")
+                    .foregroundStyle(.red)
+            }
+            Label("Keys and passwords we spot are removed first", systemImage: "eye.slash")
+                .foregroundStyle(.secondary)
             VStack(alignment: .leading, spacing: 11) {
                 ForEach(files, id: \.self) { file in
-                    Toggle(isOn: $sentFiles[contains: file]) {
+                    Toggle(isOn: Binding(get: { !heldBack.contains(file) }, set: { heldBack[contains: file] = !$0 })) {
                         Text(file)
                             .font(.code)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
                     }
+                    .help(file)
                 }
             }
-            Label("Keys and passwords are removed first", systemImage: "eye.slash")
-                .foregroundStyle(.secondary)
         } actions: {
             Spacer()
             Button("Cancel", role: .cancel) { dismiss() }
                 .keyboardShortcut(.cancelAction)
-            Button("Send", action: store.runAICheck)
+            Button("Send", action: send)
                 .buttonStyle(.pill(.primary))
                 .keyboardShortcut(.defaultAction)
-                .disabled(sentFiles.isEmpty)
+                .disabled(heldBack.isSuperset(of: files) || isTooMuch)
                 .accessibilityIdentifier("ai.start")
         }
     }
 
-    /// People who are just starting out only have their personal rules.
     private var files: [String] {
-        store.scenario == .experienced ? Self.allFiles : Array(Self.allFiles.prefix(2))
+        switch store.scenario {
+        case nil: store.ruleFiles.map(\.path)
+        case .experienced: Self.sampleFiles
+        // People who are just starting out only have their personal rules.
+        default: Array(Self.sampleFiles.prefix(2))
+        }
+    }
+
+    private var chosenFiles: [RuleFile] { store.ruleFiles.filter { !heldBack.contains($0.path) } }
+
+    private var isTooMuch: Bool {
+        chosenFiles.count > AgenTidyService.mostFiles || chosenFiles.reduce(0) { $0 + $1.content.utf8.count } > AgenTidyService.largestCheck
+    }
+
+    private func send() {
+        if store.isDemo { store.runSampleAICheck() } else { store.runAICheck(of: chosenFiles) }
     }
 
     private var recipient: String {

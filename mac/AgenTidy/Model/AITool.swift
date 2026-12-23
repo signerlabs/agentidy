@@ -1,7 +1,7 @@
 import Foundation
 
 /// The agents the first release looks at.
-enum AITool: String, CaseIterable, Identifiable {
+nonisolated enum AITool: String, CaseIterable, Identifiable {
     case claude, codex, gemini
 
     var id: Self { self }

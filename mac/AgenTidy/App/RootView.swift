@@ -22,6 +22,7 @@ struct RootView: View {
             switch sheet {
             case .aiSetup: AISetupSheet()
             case .signIn: SignInSheet()
+            case .account: AccountSheet()
             case .fixAll: FixAllSheet()
             case .catalogItem(let item): CatalogItemSheet(item: item)
             case .newDevice: NewDeviceSheet()

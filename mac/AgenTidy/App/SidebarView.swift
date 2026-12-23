@@ -5,7 +5,7 @@ struct SidebarView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
-            ForEach(MainSection.visible) { section in
+            ForEach(store.visibleSections) { section in
                 SidebarRow(section: section, isSelected: store.section == section, count: section == .checkup ? store.openFindings.count : 0) {
                     open(section)
                 }
@@ -20,12 +20,12 @@ struct SidebarView: View {
             }
             .accessibilityIdentifier("sidebar.ai")
             Button {
-                if store.isSignedIn { store.section = .sync } else { store.sheet = .signIn }
+                if !store.isSignedIn { store.sheet = .signIn } else if store.isDemo { store.section = .sync } else { store.sheet = .account }
             } label: {
                 SidebarStatusRow(
                     symbol: "person.crop.circle",
                     title: store.accountEmail ?? "Sign In",
-                    detail: store.isSignedIn ? "Sync on" : "Sync off"
+                    detail: accountDetail
                 )
             }
             .accessibilityIdentifier("sidebar.account")
@@ -36,6 +36,11 @@ struct SidebarView: View {
         .padding(.top, 58)
         .padding(.bottom, 14)
         .environment(\.colorScheme, .dark)
+    }
+
+    private var accountDetail: String {
+        if store.isDemo { return store.isSignedIn ? "Sync on" : "Sync off" }
+        return store.isSignedIn ? "Signed in" : "For the free AI check"
     }
 
     /// Clicking Checkup while reviewing goes back to the overview.

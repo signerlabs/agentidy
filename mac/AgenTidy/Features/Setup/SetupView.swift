@@ -28,15 +28,19 @@ struct SetupView: View {
                     .padding(.horizontal, Metrics.page)
                     .padding(.bottom, Metrics.small)
                 ScrollView {
-                    LazyVStack(spacing: 0, pinnedViews: .sectionHeaders) {
-                        Section {
-                            ForEach(items) { item in
-                                row(item)
-                                Divider()
-                                    .padding(.leading, 60)
+                    // Not lazy: with switches in the rows and a pinned header, a LazyVStack could go on
+                    // laying itself out forever and freeze the app.
+                    VStack(spacing: 0) {
+                        header
+                            .visualEffect { content, proxy in
+                                // Stays at the top while the rows scroll under it.
+                                content.offset(y: max(0, -proxy.frame(in: .scrollView).minY))
                             }
-                        } header: {
-                            header
+                            .zIndex(1)
+                        ForEach(items) { item in
+                            row(item)
+                            Divider()
+                                .padding(.leading, 60)
                         }
                     }
                     .padding(.horizontal, Metrics.page)

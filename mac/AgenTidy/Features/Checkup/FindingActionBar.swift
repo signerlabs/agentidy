@@ -11,16 +11,28 @@ struct FindingActionBar: View {
         HStack(spacing: Metrics.small) {
             switch store.state(of: finding) {
             case .open:
-                Label("Undo anytime", systemImage: "arrow.uturn.backward")
-                    .foregroundStyle(.secondary)
+                if store.isDemo {
+                    Label("Undo anytime", systemImage: "arrow.uturn.backward")
+                        .foregroundStyle(.secondary)
+                } else {
+                    Label("AgenTidy can’t change files yet", systemImage: "lock")
+                        .foregroundStyle(.secondary)
+                }
                 Spacer(minLength: Metrics.small)
                 Button("Skip") { store.skip(finding) }
                     .accessibilityIdentifier("finding.skip")
-                Button("Fix", action: fix)
-                    .buttonStyle(.pill(.primary))
-                    .keyboardShortcut(.defaultAction)
-                    .disabled(option == nil)
-                    .accessibilityIdentifier("finding.fix")
+                if store.isDemo {
+                    Button("Fix", action: fix)
+                        .buttonStyle(.pill(.primary))
+                        .keyboardShortcut(.defaultAction)
+                        .disabled(option == nil)
+                        .accessibilityIdentifier("finding.fix")
+                } else {
+                    Button("Open File", action: openFile)
+                        .buttonStyle(.pill(.primary))
+                        .keyboardShortcut(.defaultAction)
+                        .accessibilityIdentifier("finding.openFile")
+                }
             case .fixed:
                 Label("Fixed", systemImage: "checkmark.circle.fill")
                     .fontWeight(.semibold)
@@ -45,7 +57,12 @@ struct FindingActionBar: View {
                 .fill(Color(.raised))
                 .shadow(color: .black.opacity(0.16), radius: 16, y: 5)
         }
-        .overlay { Capsule().strokeBorder(.primary.opacity(0.08), lineWidth: 1) }
+        .overlay {
+            // The outline would take clicks along the bar's exact middle, away from the buttons.
+            Capsule()
+                .strokeBorder(.primary.opacity(0.08), lineWidth: 1)
+                .allowsHitTesting(false)
+        }
         .frame(maxWidth: Metrics.readingWidth)
         .padding(.horizontal, 24)
         .padding(.bottom, 18)
@@ -64,6 +81,12 @@ struct FindingActionBar: View {
             .buttonStyle(.pill(.primary))
             .keyboardShortcut(.defaultAction)
             .accessibilityIdentifier("finding.next")
+    }
+
+    /// The file the chosen fix changes, for the user to edit.
+    private func openFile() {
+        let path = (option ?? finding.options.first)?.changes.first?.path
+        if let file = store.ruleFiles.first(where: { $0.path == path }) { NSWorkspace.shared.open(file.url) }
     }
 
     private func fix() {

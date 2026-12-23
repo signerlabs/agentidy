@@ -1,7 +1,7 @@
 import Foundation
 
 /// One installed copy of a tool. A desktop app brings its own copy, which updates separately from the one in the terminal.
-struct ToolInstall: Identifiable, Equatable {
+nonisolated struct ToolInstall: Identifiable, Equatable {
     enum Place {
         case terminal, desktop
 

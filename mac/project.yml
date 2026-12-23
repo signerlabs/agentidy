@@ -5,13 +5,14 @@ options:
     macOS: "15.0"
   createIntermediateGroups: true
   xcodeVersion: "27.3"
+configFiles:
+  Debug: Signing.xcconfig
+  Release: Signing.xcconfig
 settings:
   base:
     SWIFT_VERSION: "6.0"
     SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
     SWIFT_APPROACHABLE_CONCURRENCY: YES
-    CODE_SIGN_STYLE: Manual
-    CODE_SIGN_IDENTITY: "-"
     MARKETING_VERSION: "0.1.0"
     CURRENT_PROJECT_VERSION: "1"
     # Settings Xcode 27 recommends.
@@ -32,6 +33,21 @@ targets:
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         ENABLE_APP_SANDBOX: NO
         ENABLE_HARDENED_RUNTIME: YES
+  # Runs without starting the app: the scan and the removal of keys only need these files.
+  AgenTidyTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - AgenTidyTests
+      - AgenTidy/Scan
+      - AgenTidy/Model/AITool.swift
+      - AgenTidy/Model/RuleFile.swift
+      - AgenTidy/Model/ToolInstall.swift
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: com.signerlabs.agentidy.tests
+        SWIFT_DEFAULT_ACTOR_ISOLATION: nonisolated
   AgenTidyUITests:
     type: bundle.ui-testing
     platform: macOS
@@ -52,5 +68,8 @@ schemes:
         AgenTidy: all
     run:
       config: Debug
+      commandLineArguments:
+        # Tick this in Xcode to use a server running on this Mac.
+        "-atServer http://127.0.0.1:8787": false
     test:
-      targets: [AgenTidyUITests]
+      targets: [AgenTidyTests, AgenTidyUITests]

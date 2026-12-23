@@ -68,7 +68,7 @@ struct DiscoverView: View {
         .padding(.horizontal, 14)
         .frame(width: 230, height: 36)
         .background(.primary.opacity(0.07), in: .capsule)
-        .overlay { Capsule().strokeBorder(.tint, lineWidth: isSearchFocused ? 2 : 0) }
+        .overlay { Capsule().strokeBorder(.tint, lineWidth: isSearchFocused ? 2 : 0).allowsHitTesting(false) }
     }
 
     private func heading(_ title: String, detail: String? = nil) -> some View {

@@ -45,6 +45,17 @@
             parallelizable = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
+               BlueprintIdentifier = "C05C308F73330DD47B92C131"
+               BuildableName = "AgenTidyTests.xctest"
+               BlueprintName = "AgenTidyTests"
+               ReferencedContainer = "container:AgenTidy.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
                BlueprintIdentifier = "8757F4BEEF54AE698F7AA619"
                BuildableName = "AgenTidyUITests.xctest"
                BlueprintName = "AgenTidyUITests"
@@ -76,6 +87,10 @@
          </BuildableReference>
       </BuildableProductRunnable>
       <CommandLineArguments>
+         <CommandLineArgument
+            argument = "-atServer http://127.0.0.1:8787"
+            isEnabled = "NO">
+         </CommandLineArgument>
       </CommandLineArguments>
    </LaunchAction>
    <ProfileAction
