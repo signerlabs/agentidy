@@ -103,7 +103,7 @@ You need macOS 15 or later. Download the app from [agentidy.app](https://agentid
 1. Open the app. To build it instead, open `mac/AgenTidy.xcodeproj` and run the `AgenTidy` scheme.
 2. Scan your own Mac. Scanning only reads files, and nothing leaves your computer until you start an AI check or a backup.
 3. Press **Auto-Fix** to see what would change, from the scan and from the AI check together. Untick what you want to keep, pick another option where there is one, then press **Fix**. You can also go through the findings one by one. AgenTidy edits the real files and keeps what it needs to undo the change in `~/Library/Application Support/AgenTidy/History`. Undo it from **History**. If the lines to change are different since the scan, AgenTidy leaves them alone and asks you to scan again.
-4. Use **Demo** in the menu bar to switch to sample data, with four starting points: someone with a lot set up, someone new to agents, an existing user on a new Mac, and someone with no agents installed. **This Mac** in the same menu takes you back.
+4. When you run the app from Xcode, use **Demo** in the menu bar to switch to sample data, with four starting points: someone with a lot set up, someone new to agents, an existing user on a new Mac, and someone with no agents installed. **This Mac** in the same menu takes you back. Release builds leave this menu out.
 
 Every file, finding and catalog item in the sample data is invented. With sample data, sign-in accepts any email and any code, and nothing you type is saved or sent. Please don't enter a real API key there.
 

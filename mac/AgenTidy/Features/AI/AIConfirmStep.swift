@@ -37,7 +37,7 @@ struct AIConfirmStep: View {
                     .help(file)
                 }
             }
-            if !skills.isEmpty { group(.skill, "Names and descriptions of \(skills.count) skills", lines: skills, isOn: $sendsSkills) }
+            if !skills.isEmpty { group(.skill, skills.count == 1 ? "Name and description of 1 skill" : "Names and descriptions of \(skills.count) skills", lines: skills, isOn: $sendsSkills) }
             if !servers.isEmpty { group(.mcp, servers.count == 1 ? "Command of 1 MCP server" : "Commands of \(servers.count) MCP servers", lines: servers, isOn: $sendsServers) }
         } actions: {
             Spacer()

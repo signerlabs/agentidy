@@ -17,7 +17,11 @@ struct BackupStatus: Decodable, Equatable {
         var contents: String {
             let parts: [String] = AssetKind.allCases.compactMap { kind in
                 guard let count = counts[kind.rawValue], count > 0 else { return nil }
-                let name = kind == .mcp ? (count == 1 ? "MCP server" : "MCP servers") : (count == 1 && kind != .rules ? kind.name : kind.pluralName).lowercased()
+                let name = switch kind {
+                case .rules: count == 1 ? "rule" : "rules"
+                case .mcp: count == 1 ? "MCP server" : "MCP servers"
+                case .skill, .plugin: (count == 1 ? kind.name : kind.pluralName).lowercased()
+                }
                 return "\(count) \(name)"
             }
             return parts.formatted()

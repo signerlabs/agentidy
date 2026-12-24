@@ -42,9 +42,12 @@ struct AgenTidyApp: App {
                 }
                 .disabled(store.stage != .main)
             }
+            // Sample data is for working on the app. The app people download has no such menu.
+            #if DEBUG
             CommandMenu("Demo") {
                 DemoMenuItems(store: store)
             }
+            #endif
         }
         Settings {
             SettingsView()
