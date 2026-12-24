@@ -16,6 +16,7 @@ enum Main {
 
 struct AgenTidyApp: App {
     @State private var store = AppStore()
+    @State private var updater = Updater()
 
     var body: some Scene {
         Window("AgenTidy", id: "main") {
@@ -29,6 +30,8 @@ struct AgenTidyApp: App {
         .defaultSize(width: 1260, height: 820)
         .commands {
             CommandGroup(after: .appInfo) {
+                Button("Check for Updates…", action: updater.check)
+                    .disabled(!updater.canCheck)
                 Button("Scan Again", action: store.scan)
                     .keyboardShortcut("r")
             }
@@ -46,6 +49,7 @@ struct AgenTidyApp: App {
         Settings {
             SettingsView()
                 .environment(store)
+                .environment(updater)
         }
     }
 }

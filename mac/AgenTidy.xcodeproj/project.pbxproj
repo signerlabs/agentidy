@@ -18,6 +18,7 @@
 		07D670E849340802303ECBC6 /* FixOption.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E0DC29D56A1425B0B1DDBBA /* FixOption.swift */; };
 		08B8F6014DACDEADE79911C2 /* WrapLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 60B648313ADCE2E1B9A8836F /* WrapLayout.swift */; };
 		0958B3BC9682DAC301FF5832 /* ProgramFinder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E26EEE3B52AD485A98CA15B /* ProgramFinder.swift */; };
+		0993F41E1FA1C41449064214 /* Updater.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E59D2EB939F14EA788A220D /* Updater.swift */; };
 		0B36DD316D506BE3F37DEE49 /* DiffLineRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 70CB7C6846A49BB2E4B5F8A9 /* DiffLineRow.swift */; };
 		0CEDBDBF30F3B08F7083CE24 /* CheckupDoneView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28CCF73B1203C4903BC4DCCA /* CheckupDoneView.swift */; };
 		0D48CA9AF1579C2259010942 /* ProviderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0757353F4A0AFD34531966A6 /* ProviderTests.swift */; };
@@ -257,6 +258,7 @@
 		E13144526D28C3CE68DF5813 /* KeysView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 376632E4AB0B716A48D979C8 /* KeysView.swift */; };
 		E1AAA356FD5F24D2CB7A5D0E /* Backup.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5F7DD67C8477FE5BB1180BE /* Backup.swift */; };
 		E2B808B10001D511A5DE5259 /* ServerSwitch+Several.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9252349C32E24B7FBABCB389 /* ServerSwitch+Several.swift */; };
+		E485C953A126F83C5D3CAB38 /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = 0732D72527388F9C2FB1B653 /* Sparkle */; };
 		E48A55D9183D8B0D0F9E9A26 /* SetupChecker.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA684462798DAE3E937A9033 /* SetupChecker.swift */; };
 		E4FF81EC818F43D00D3CB8D9 /* ProviderService.swift in Sources */ = {isa = PBXBuildFile; fileRef = D81378C4DB221C3C1F748BB9 /* ProviderService.swift */; };
 		E53D5F59098179D652C55840 /* Finding.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0303B4A80CB0818DF0499DFF /* Finding.swift */; };
@@ -369,6 +371,7 @@
 		4F90BDF5FEC9F89C7386DD26 /* CatalogCategory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatalogCategory.swift; sourceTree = "<group>"; };
 		4FCD0CBA6F1B2BC809D5E140 /* AITool.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AITool.swift; sourceTree = "<group>"; };
 		509533C25C87E2E817DD7FA2 /* View+Panel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "View+Panel.swift"; sourceTree = "<group>"; };
+		50EEF15329627EF4F0B97451 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		51196C04D6AE1D6E1167D1FE /* BackupMaker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupMaker.swift; sourceTree = "<group>"; };
 		534C28D33C437D31FB95A356 /* AISource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AISource.swift; sourceTree = "<group>"; };
 		54D748DADC348677B2487A01 /* SkillShelf.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkillShelf.swift; sourceTree = "<group>"; };
@@ -423,6 +426,7 @@
 		8C4B344B43E28AED44BF6D1F /* AppStage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppStage.swift; sourceTree = "<group>"; };
 		8D0080C881B5625A09D5E6E8 /* StoryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoryTests.swift; sourceTree = "<group>"; };
 		8E2EFCEE65FC4073C1B5D8E4 /* ScanProgressPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScanProgressPanel.swift; sourceTree = "<group>"; };
+		8E59D2EB939F14EA788A220D /* Updater.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Updater.swift; sourceTree = "<group>"; };
 		9040FF4E99752C098B233158 /* SampleCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SampleCatalog.swift; sourceTree = "<group>"; };
 		90C73AF638FC99EDBB7C83CC /* MainView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainView.swift; sourceTree = "<group>"; };
 		91D90EEA9354BD2D712B54FA /* DailyCheck.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DailyCheck.swift; sourceTree = "<group>"; };
@@ -517,8 +521,19 @@
 		FC40C0A4FE45E20D6956C84F /* CheckInput.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CheckInput.swift; sourceTree = "<group>"; };
 		FD885508BB399DBCA2F20E91 /* RestoreRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RestoreRow.swift; sourceTree = "<group>"; };
 		FFCE764FB4E57121A07D1DEE /* AICheckTile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AICheckTile.swift; sourceTree = "<group>"; };
-		"TEMP_E1009633-8D63-47A1-B9E9-47792D630C05" /* Signing.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Signing.xcconfig; sourceTree = "<group>"; };
+		"TEMP_531764CB-74C7-4CE9-8E25-E2861020120A" /* Signing.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Signing.xcconfig; sourceTree = "<group>"; };
 /* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		B5BF1FDEE64539E9A2AEA7E4 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				E485C953A126F83C5D3CAB38 /* Sparkle in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
 		1F088677A8464E8BD754C47C /* Files */ = {
@@ -558,6 +573,7 @@
 			children = (
 				121414B53E49767ABE06752A /* AppIcon.icon */,
 				5AA1345AA507371C1AC0327C /* Assets.xcassets */,
+				50EEF15329627EF4F0B97451 /* Info.plist */,
 				E22C6DBA76BFB440C5DFF479 /* App */,
 				A1ED30041CE46F2A3833059D /* Backup */,
 				DC04FBCCB867EBA64C9F37AC /* Checks */,
@@ -704,6 +720,7 @@
 				D81378C4DB221C3C1F748BB9 /* ProviderService.swift */,
 				CEC382826357A232CEE220D4 /* RawAnswer.swift */,
 				A5A7AC1C74D51554FB1CC0A9 /* ServiceProblem.swift */,
+				8E59D2EB939F14EA788A220D /* Updater.swift */,
 			);
 			path = Service;
 			sourceTree = "<group>";
@@ -933,10 +950,10 @@
 			path = Setup;
 			sourceTree = "<group>";
 		};
-		"TEMP_4B5DDB65-79DD-4C5E-B911-789D461FBADA" /* mac */ = {
+		"TEMP_6147CEFF-1333-4655-9B53-011F27156BBC" /* mac */ = {
 			isa = PBXGroup;
 			children = (
-				"TEMP_E1009633-8D63-47A1-B9E9-47792D630C05" /* Signing.xcconfig */,
+				"TEMP_531764CB-74C7-4CE9-8E25-E2861020120A" /* Signing.xcconfig */,
 			);
 			path = mac;
 			sourceTree = "<group>";
@@ -969,6 +986,7 @@
 				759F6E3832790A331CA0FD7A /* Sources */,
 				6AA51E8902D66EB87FA8BBF7 /* Resources */,
 				EEA21C4F4000DBD5C77AC79E /* CopyFiles */,
+				B5BF1FDEE64539E9A2AEA7E4 /* Frameworks */,
 			);
 			buildRules = (
 			);
@@ -976,6 +994,7 @@
 			);
 			name = AgenTidy;
 			packageProductDependencies = (
+				0732D72527388F9C2FB1B653 /* Sparkle */,
 			);
 			productName = AgenTidy;
 			productReference = 9888F1283BA6CA8809CCA48D /* AgenTidy.app */;
@@ -1029,6 +1048,9 @@
 			);
 			mainGroup = 554E40251E3DCE69C7926AFA;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				EBBB24D25D65FFD8A67B806A /* XCRemoteSwiftPackageReference "Sparkle" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 38954588ECE9A55C8A40DAF4 /* Products */;
 			projectDirPath = "";
@@ -1250,6 +1272,7 @@
 				52931EB7435C7BDA43CDB5B5 /* UnreadRules.swift in Sources */,
 				CE412A83B4503B23E841BA91 /* UnseenSkills.swift in Sources */,
 				4B5CA14EA0475FFB328A9259 /* UnusedSkills.swift in Sources */,
+				0993F41E1FA1C41449064214 /* Updater.swift in Sources */,
 				C3BBDB5B63E2CEFA2BD5A231 /* VariableFinder.swift in Sources */,
 				793384EB1FF6B2DBF7A62D97 /* View+LargeField.swift in Sources */,
 				9EBC1EAC7B86C5E156205F0D /* View+Panel.swift in Sources */,
@@ -1404,7 +1427,7 @@
 		};
 		3B31EE0C1496C1AB085423C4 /* Release */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = "TEMP_E1009633-8D63-47A1-B9E9-47792D630C05" /* Signing.xcconfig */;
+			baseConfigurationReference = "TEMP_531764CB-74C7-4CE9-8E25-E2861020120A" /* Signing.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ANALYZER_NONNULL = YES;
@@ -1468,7 +1491,7 @@
 		};
 		6BBC35A4F87ECF217F758474 /* Debug */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = "TEMP_E1009633-8D63-47A1-B9E9-47792D630C05" /* Signing.xcconfig */;
+			baseConfigurationReference = "TEMP_531764CB-74C7-4CE9-8E25-E2861020120A" /* Signing.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ANALYZER_NONNULL = YES;
@@ -1546,6 +1569,7 @@
 				ENABLE_APP_SANDBOX = NO;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = AgenTidy/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = AgenTidy;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.developer-tools";
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -1602,6 +1626,7 @@
 				ENABLE_APP_SANDBOX = NO;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = AgenTidy/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = AgenTidy;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.developer-tools";
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -1653,6 +1678,25 @@
 			defaultConfigurationName = Debug;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		EBBB24D25D65FFD8A67B806A /* XCRemoteSwiftPackageReference "Sparkle" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/sparkle-project/Sparkle";
+			requirement = {
+				kind = exactVersion;
+				version = 2.11.1;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		0732D72527388F9C2FB1B653 /* Sparkle */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = EBBB24D25D65FFD8A67B806A /* XCRemoteSwiftPackageReference "Sparkle" */;
+			productName = Sparkle;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = FECECC0442E8C5A3B4E04D65 /* Project object */;
 }

@@ -2,11 +2,13 @@ import SwiftUI
 
 struct SettingsView: View {
     @Environment(AppStore.self) private var store
+    @Environment(Updater.self) private var updater
     @State private var reminds = DailyReminder.isOn
     @State private var reminderProblem: String?
     @State private var isAddingKey = false
 
     var body: some View {
+        @Bindable var updater = updater
         Form {
             Section {
                 Toggle(isOn: Binding(get: { reminds }, set: { isOn in Task { await remind(isOn) } })) {
@@ -46,6 +48,17 @@ struct SettingsView: View {
             } footer: {
                 Text("Kept in this Mac’s Keychain. Used for AI checks, straight from this Mac to the provider.")
                     .foregroundStyle(.secondary)
+            }
+            Section {
+                Toggle("Check for updates automatically", isOn: $updater.checksByItself)
+                    .accessibilityIdentifier("settings.updates")
+                LabeledContent("AgenTidy \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")") {
+                    Button("Check Now", action: updater.check)
+                        .disabled(!updater.canCheck)
+                        .accessibilityIdentifier("settings.checkForUpdates")
+                }
+            } header: {
+                Text("Updates")
             }
         }
         .formStyle(.grouped)

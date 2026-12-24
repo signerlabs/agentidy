@@ -19,10 +19,17 @@ settings:
     DEAD_CODE_STRIPPING: YES
     ENABLE_USER_SCRIPT_SANDBOXING: YES
     STRING_CATALOG_GENERATE_SYMBOLS: YES
+packages:
+  # The updater. Pinned, because it replaces the app on people's Macs.
+  Sparkle:
+    url: https://github.com/sparkle-project/Sparkle
+    exactVersion: 2.11.1
 targets:
   AgenTidy:
     type: application
     platform: macOS
+    dependencies:
+      - package: Sparkle
     sources:
       - AgenTidy
       # Runs the daily check once the user has turned it on.
@@ -35,6 +42,8 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.signerlabs.agentidy
         GENERATE_INFOPLIST_FILE: YES
+        # Where updates come from and the key they must be signed with. Xcode adds the rest.
+        INFOPLIST_FILE: AgenTidy/Info.plist
         INFOPLIST_KEY_CFBundleDisplayName: AgenTidy
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.developer-tools
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon

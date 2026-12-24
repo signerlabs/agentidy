@@ -26,6 +26,7 @@ Agents can already read rules, call skills and connect to outside services. Keep
 | **First setup** | Nothing to check yet? Answer a few questions and get a first set of rules. No configuration files to learn. |
 | **Backup** | Keeps your rules, skills, MCP servers and list of plugins in your account, and puts them on your next Mac. |
 | **Reminders** | Optional. Once a day, tells you when something new is broken or a vendor changed its advice. |
+| **Updates** | A copy built for release looks for a newer version once a day and installs it when you agree. |
 | **Recommendations** | Planned for a later release. A short list of skills, MCP servers and plugins picked for your setup, with the reason and source for each. |
 
 You keep working in the agents you already use. AgenTidy looks after their configuration and does not replace them.
@@ -68,6 +69,15 @@ Backing up needs an account. You see everything that will be sent before the fir
 - **What is left to do is listed:** programs to install, services to sign in to, plugins to add, project folders to copy.
 
 It is a backup, not a sync: changes don't travel between your Macs on their own.
+
+## Updates
+
+The app updates itself with [Sparkle](https://sparkle-project.org). There are no downloads yet, so nothing is published to update to.
+
+- **Once a day** a copy built for release asks agentidy.app whether there is a newer build. The request says which version of AgenTidy is asking, and nothing about you or your setup. You can turn this off in Settings and look yourself with **Check for Updates…** in the app menu.
+- **You decide when it is installed,** unless you tell the updater to do it by itself from then on.
+- **Updates are signed.** A copy only installs an update whose signature matches the key it carries.
+- **A build you run from Xcode never looks for updates.**
 
 ## Design principles
 
@@ -112,7 +122,7 @@ The tests in `mac/AgenTidyTests` cover the scan, the checks, changing and undoin
 
 What vendors currently advise comes from the server and is also in `mac/AgenTidy/Resources/Guidance.json`, for people who never sign in.
 
-`mac/scripts/release.sh` builds a signed and notarized DMG. It needs a paid Apple developer account. What to set is explained at the top of the file.
+`mac/scripts/release.sh` builds a signed and notarized DMG and the update feed for it. It needs a paid Apple developer account and a key to sign updates with. What to set is explained at the top of the file. A copy built this way reads its updates from the address in `mac/AgenTidy/Info.plist`. Start it with `-SUFeedURL <address>` to read another feed.
 
 Builds are signed to run on your own Mac only, so you don't need a developer account. The Keychain may ask again after each build, because macOS sees it as a new app. To avoid that, put your own `CODE_SIGN_IDENTITY` and `DEVELOPMENT_TEAM` in `mac/Signing.local.xcconfig`, which Git ignores.
 
