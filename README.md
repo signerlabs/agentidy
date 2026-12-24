@@ -6,7 +6,7 @@ AgenTidy is an open-source desktop app that scans your computer for agents such 
 
 Website: [agentidy.app](https://agentidy.app)
 
-> **Status: early version.** [`mac/`](mac) holds the Mac app. Everything below works in it unless it says "planned". There are no downloads yet, so for now you build it yourself.
+> **Status: early version.** [`mac/`](mac) holds the Mac app. Everything below works in it unless it says "planned". Download it from [agentidy.app](https://agentidy.app), or build it yourself.
 
 ## Why
 
@@ -72,7 +72,7 @@ It is a backup, not a sync: changes don't travel between your Macs on their own.
 
 ## Updates
 
-The app updates itself with [Sparkle](https://sparkle-project.org). There are no downloads yet, so nothing is published to update to.
+The app updates itself with [Sparkle](https://sparkle-project.org).
 
 - **Once a day** a copy built for release asks agentidy.app whether there is a newer build. The request says which version of AgenTidy is asking, and nothing about you or your setup. You can turn this off in Settings and look yourself with **Check for Updates…** in the app menu.
 - **You decide when it is installed,** unless you tell the updater to do it by itself from then on.
@@ -98,9 +98,9 @@ The same agent can be on a computer twice, once in the terminal and once inside 
 
 ## Try the Mac app
 
-You need macOS 15 or later and Xcode 27.
+You need macOS 15 or later. Download the app from [agentidy.app](https://agentidy.app), or build it with Xcode 27.
 
-1. Open `mac/AgenTidy.xcodeproj` and run the `AgenTidy` scheme.
+1. Open the app. To build it instead, open `mac/AgenTidy.xcodeproj` and run the `AgenTidy` scheme.
 2. Scan your own Mac. Scanning only reads files, and nothing leaves your computer until you start an AI check or a backup.
 3. Press **Auto-Fix** to see what would change, from the scan and from the AI check together. Untick what you want to keep, pick another option where there is one, then press **Fix**. You can also go through the findings one by one. AgenTidy edits the real files and keeps what it needs to undo the change in `~/Library/Application Support/AgenTidy/History`. Undo it from **History**. If the lines to change are different since the scan, AgenTidy leaves them alone and asks you to scan again.
 4. Use **Demo** in the menu bar to switch to sample data, with four starting points: someone with a lot set up, someone new to agents, an existing user on a new Mac, and someone with no agents installed. **This Mac** in the same menu takes you back.
