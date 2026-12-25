@@ -8,6 +8,13 @@ nonisolated struct Guidance: Sendable {
         let id: String
         let title: String
         let url: URL
+        let says: String
+    }
+
+    /// How to ask, and what the answer has to look like, as JSON.
+    struct Question: Sendable {
+        let instructions: String
+        let schema: Data
     }
 
     struct News: Decodable, Identifiable, Equatable, Sendable {
@@ -23,9 +30,16 @@ nonisolated struct Guidance: Sendable {
     }
 
     private struct Content: Decodable {
+        struct Check: Decodable {
+            struct Review: Decodable { let instructions: String }
+
+            let instructions: String
+            let review: Review
+        }
+
         let version: String
         let models: [String: String]
-        let instructions: String
+        let check: Check
         let guidance: [Statement]
         let news: [News]
     }
@@ -34,22 +48,24 @@ nonisolated struct Guidance: Sendable {
     let version: String
     /// One per provider.
     let models: [String: String]
-    let instructions: String
+    /// Finds problems.
+    let check: Question
+    /// Goes over what was found.
+    let review: Question
     let statements: [Statement]
     let news: [News]
-    /// What the answer has to look like, as JSON.
-    let schema: Data
 
     init?(_ data: Data) {
         guard let content = try? JSONDecoder().decode(Content.self, from: data),
               let all = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any], let schema = all["schema"] as? [String: Any],
-              let text = try? JSONSerialization.data(withJSONObject: schema)
+              let reviewSchema = ((all["check"] as? [String: Any])?["review"] as? [String: Any])?["schema"] as? [String: Any],
+              let text = try? JSONSerialization.data(withJSONObject: schema), let reviewText = try? JSONSerialization.data(withJSONObject: reviewSchema)
         else { return nil }
         version = content.version
         models = content.models
-        instructions = content.instructions
+        check = Question(instructions: content.check.instructions, schema: text)
+        review = Question(instructions: content.check.review.instructions, schema: reviewText)
         statements = content.guidance
         news = content.news.sorted { $0.date > $1.date }
-        self.schema = text
     }
 }

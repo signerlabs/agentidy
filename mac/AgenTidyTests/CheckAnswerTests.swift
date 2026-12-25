@@ -16,7 +16,7 @@ struct CheckAnswerTests {
 
     @Test func setsASkillAsideAndTurnsAServerOff() async throws {
         let input = await input().cleaned(), before = try home.contents()
-        #expect(input.message(marker: "M").contains("figma-web: https://mcp.figma.com/mcp"))
+        #expect(input.whole.message(marker: "M").contains("figma-web: https://mcp.figma.com/mcp"))
         let findings = try found("""
             {"kind":"overlap","title":"Skills","why":"","guidance":null,"evidence":[{"file":1,"line":3,"quote":"description: Writes the newsletter"},{"file":2,"line":3,"quote":"description: Writes the newsletter"}],
              "options":[{"title":"Keep draft","changes":[],"setAside":[2],"turnOff":[]},{"title":"Keep neither","changes":[],"setAside":[1,2],"turnOff":[]}]},
@@ -79,7 +79,7 @@ struct CheckAnswerTests {
 
     private func found(_ problems: String, in input: CheckInput) throws -> [Finding] {
         let answer = try JSONDecoder().decode(RawAnswer.self, from: Data("{\"findings\":[\(problems)]}".utf8))
-        return AnswerChecker(input, statements: []).check(answer).compactMap { Finding($0, input: input, home: HomeFolder(url: home.url)) }
+        return AnswerChecker(input.whole, statements: []).check(answer).compactMap { Finding($0, input: input, home: HomeFolder(url: home.url)) }
     }
 
     private func finding(_ kind: AssetKind, _ places: [(String, Int?)]) -> Finding {

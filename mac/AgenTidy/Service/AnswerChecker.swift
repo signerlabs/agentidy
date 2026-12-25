@@ -23,11 +23,11 @@ nonisolated struct AnswerChecker {
     private let items: [Item]
     private let statements: [Guidance.Statement]
 
-    init(_ input: CheckInput, statements: [Guidance.Statement]) {
+    init(_ part: CheckPart, statements: [Guidance.Statement]) {
         self.statements = statements
-        items = input.documents.map { Item(asset: .rules, path: $0.path, agents: $0.agents, lines: TextLines($0.content).lines) }
-            + input.skillDocuments.map { Item(asset: .skill, path: $0.path, agents: $0.agents, lines: TextLines($0.content).lines) }
-            + input.servers.map {
+        items = part.files.map { Item(asset: .rules, path: $0.path, agents: $0.agents, lines: TextLines($0.content).lines) }
+            + part.skills.map { Item(asset: .skill, path: $0.path, agents: $0.agents, lines: TextLines($0.content).lines) }
+            + part.servers.map {
                 Item(asset: .mcp, path: $0.path, agents: [$0.agent], lines: [CheckInput.line($0)], server: Problem.ServerName(name: $0.name, agent: $0.agent.rawValue, path: $0.path))
             }
     }
@@ -74,14 +74,7 @@ nonisolated struct AnswerChecker {
     // MARK: Options
 
     private func check(_ option: RawAnswer.Problem.Option, kind: String, quoted: Set<Int>, number: Int) -> Problem.Option? {
-        var changes: [Problem.Change] = []
-        for change in option.changes {
-            // Half of a solution is worse than none.
-            guard items.indices.contains(change.file - 1), let found = find(change, in: items[change.file - 1]) else { return nil }
-            if changes.contains(where: { $0.path == found.path && $0.line < found.line + found.removed.count && found.line < $0.line + $0.removed.count }) { return nil }
-            changes.append(found)
-        }
-        guard let removals = removals(option, quoted: quoted), !changes.isEmpty || !removals.isEmpty else { return nil }
+        guard let changes = changes(option.changes), let removals = removals(option, quoted: quoted), !changes.isEmpty || !removals.isEmpty else { return nil }
         // Only an overlap is a reason to take something out, and what is taken out needs no edit.
         if !removals.isEmpty, kind != "overlap" || changes.contains(where: { change in removals.contains { items[$0].path == change.path } }) { return nil }
         let taken = removals.sorted().map { items[$0] }
@@ -89,6 +82,38 @@ nonisolated struct AnswerChecker {
             id: "option-\(number)", title: option.title.trimmingCharacters(in: .whitespacesAndNewlines), changes: changes,
             setAside: taken.filter { $0.server == nil }.map(\.path), turnOff: taken.compactMap(\.server)
         )
+    }
+
+    /// A fix the review wrote in place of a bad one. It may only change words.
+    func check(_ fix: CheckReview.Answer.Verdict.Fix, kind: String) -> CheckAnswer.Problem.Option? {
+        check(RawAnswer.Problem.Option(title: fix.title, changes: fix.changes, setAside: [], turnOff: []), kind: kind, quoted: [], number: 1)
+    }
+
+    /// Nil when one of them is not possible, as half of a solution is worse than none.
+    private func changes(_ raw: [RawAnswer.Problem.Change]) -> [Problem.Change]? {
+        var changes: [Problem.Change] = [], pieces: [Piece] = []
+        for change in raw {
+            guard items.indices.contains(change.file - 1) else { return nil }
+            let item = items[change.file - 1]
+            if let found = find(change, in: item) { changes.append(found) } else if let piece = piece(change, in: item) { pieces.append(piece) } else { return nil }
+        }
+        // One change for all pieces of a line.
+        for (place, pieces) in Dictionary(grouping: pieces, by: { Place(path: $0.path, line: $0.line) }).sorted(by: { ($0.key.path, $0.key.line) < ($1.key.path, $1.key.line) }) {
+            let old = pieces[0].text
+            var new = old, next = old.endIndex
+            // From the end, so that the places of the others stay right.
+            for piece in pieces.sorted(by: { $0.range.lowerBound > $1.range.lowerBound }) {
+                guard piece.range.upperBound <= next else { return nil }
+                next = piece.range.lowerBound
+                new = String(old[..<next]) + piece.replace + new.dropFirst(old.distance(from: old.startIndex, to: piece.range.upperBound))
+            }
+            // Without a letter or a digit, only a bullet is left of the rule.
+            let added = new.contains(/[\p{L}\p{N}]/) ? TextLines(new.replacing(/\s+$/, with: "")).lines : []
+            guard Self.isAllowed([old], added) else { return nil }
+            changes.append(Problem.Change(path: place.path, line: place.line, removed: [old], added: added))
+        }
+        for (index, change) in changes.enumerated() where changes[..<index].contains(where: { $0.overlaps(change) }) { return nil }
+        return changes
     }
 
     /// Nil when that is not backed by the evidence, or would leave an agent without any of the things that do the job.
@@ -142,9 +167,37 @@ nonisolated struct AnswerChecker {
         let removed = Array(item.lines[start..<end])
         let new = change.replace.replacing(/\s+$/, with: "")
         let added = new.allSatisfy(\.isWhitespace) ? [] : TextLines(new).lines
-        if (removed + added).contains(where: { $0.contains(SecretRemover.placeholder) }) || removed == added { return nil }
+        guard Self.isAllowed(removed, added) else { return nil }
         if item.asset == .skill, !Self.isDescription(removed, added, next: end < item.lines.count ? item.lines[end] : nil) { return nil }
         return Problem.Change(path: item.path, line: start + 1, removed: removed, added: added)
+    }
+
+    private struct Place: Hashable {
+        let path: String
+        let line: Int
+    }
+
+    /// A few words of a line, and what they become.
+    private struct Piece {
+        let path: String
+        let line: Int
+        let text: String
+        let range: Range<String.Index>
+        let replace: String
+    }
+
+    /// The words have to be in the line exactly once, so that it is clear which ones are meant.
+    private func piece(_ change: RawAnswer.Problem.Change, in item: Item) -> Piece? {
+        guard item.asset == .rules, Self.lines(of: change.find).count == 1 else { return nil }
+        let words = change.find.trimmingCharacters(in: .newlines)
+        guard let index = nearest(change.line, in: item, where: { item.lines[$0].contains(words) }) else { return nil }
+        let ranges = item.lines[index].ranges(of: words)
+        guard ranges.count == 1 else { return nil }
+        return Piece(path: item.path, line: index + 1, text: item.lines[index], range: ranges[0], replace: change.replace)
+    }
+
+    private static func isAllowed(_ removed: [String], _ added: [String]) -> Bool {
+        removed != added && !(removed + added).contains { $0.contains(SecretRemover.placeholder) }
     }
 
     /// The place nearest to `line` where this holds. Nil when none is close, or two are equally near.

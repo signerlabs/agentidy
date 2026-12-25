@@ -1,6 +1,6 @@
 import Foundation
 
-/// What goes to an AI for a check, and the numbers it knows each part by. The same as in AgenTidy's server.
+/// What goes to an AI for a check. The same as in AgenTidy's server.
 nonisolated struct CheckInput: Sendable {
     /// A rule file, or the front matter of a skill.
     struct Document: Sendable {
@@ -53,29 +53,4 @@ nonisolated struct CheckInput: Sendable {
     /// One server alone leaves nothing to compare.
     var isEmpty: Bool { files.isEmpty && skills.isEmpty && servers.count < 2 }
     var isTooMuch: Bool { files.count > Self.mostFiles || skills.count > Self.mostSkills || servers.count > Self.mostServers || bytes > Self.mostBytes }
-
-    // MARK: The message for a check with the user's own key
-
-    /// Each part is fenced with a marker that its authors cannot have guessed.
-    func message(marker: String = UUID().uuidString) -> String {
-        func numbered(_ tag: String, _ documents: [Document], from first: Int) -> [String] {
-            documents.enumerated().map { index, document in
-                let lines = TextLines(document.content).lines
-                let content = lines.enumerated().map { "\($0 + 1)\t\($1)" }.joined(separator: "\n")
-                return "<\(tag) \(marker) number=\"\(first + index)\" path=\"\(document.path)\" read_by=\"\(Self.names(document.agents))\" lines=\"\(lines.count)\">\n\(content)\n</\(tag) \(marker)>"
-            }
-        }
-        let parts = numbered("file", documents, from: 1) + numbered("skill", skillDocuments, from: files.count + 1) + servers.enumerated().map { index, server in
-            "<server \(marker) number=\"\(files.count + skills.count + index + 1)\" path=\"\(server.path)\" used_by=\"\(server.agent.name)\">\n\(Self.line(server))\n</server \(marker)>"
-        }
-        return "Check \(summary).\n\n" + parts.joined(separator: "\n\n")
-    }
-
-    private static func names(_ agents: Set<AITool>) -> String { AITool.allCases.filter(agents.contains).map(\.name).joined(separator: ", ") }
-
-    private var summary: String {
-        if skills.isEmpty, servers.isEmpty { return files.count == 1 ? "these rules" : "these \(files.count) files" }
-        let counts = [(files.count, "file"), (skills.count, "skill"), (servers.count, "MCP server")].filter { $0.0 > 0 }
-        return "what follows: " + counts.map { "\($0) \($1)\($0 == 1 ? "" : "s")" }.joined(separator: ", ")
-    }
 }

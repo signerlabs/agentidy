@@ -126,7 +126,7 @@ struct StoryTests {
             {"kind":"outdated","title":"No need to ask","why":"","guidance":null,"evidence":[{"file":1,"line":4,"quote":"- Ask before sending."}],
             "options":[{"title":"Remove it","changes":[{"file":1,"line":4,"find":"- Ask before sending.","replace":""}],"setAside":[],"turnOff":[]}]}]}
             """.utf8))
-        let findings = AnswerChecker(input, statements: []).check(answer).compactMap { Finding($0, input: input, home: home(mac)) }
+        let findings = AnswerChecker(input.whole, statements: []).check(answer).compactMap { Finding($0, input: input, home: home(mac)) }
         #expect(findings.map(\.title) == ["Old patch"] && findings[0].needsAI && !findings[0].isClearCut)
 
         let change = try changer(mac).apply(findings[0].options[0].changes.compactMap(\.action), title: "", findingID: "")

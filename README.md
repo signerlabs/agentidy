@@ -57,6 +57,8 @@ Whether a rule is unclear, outdated or contradicts another one needs a language 
 
 Of a skill, the AI check sends the description. Of an MCP server, it sends the name and the command.
 
+A check asks more than one question. A large setup is split by what an agent reads together, each part is checked on its own, and what was found is reviewed once more before you see it. With your own key, a check of a large setup therefore uses more tokens than its files alone.
+
 ## Backup and a new Mac
 
 Backing up needs an account. You see everything that will be sent before the first backup.

@@ -24,14 +24,14 @@ nonisolated struct ProviderCall {
     /// Costs nothing, and shows whether the key works.
     func keyCheck(_ key: String) -> URLRequest { request("v1/models", key: key, timeout: 20) }
 
-    func check(_ message: String, guidance: Guidance, model: String, key: String) -> URLRequest {
-        let schema = (try? JSONSerialization.jsonObject(with: guidance.schema)) ?? [:]
+    func ask(_ question: Guidance.Question, about message: String, model: String, key: String) -> URLRequest {
+        let schema = (try? JSONSerialization.jsonObject(with: question.schema)) ?? [:]
         let path: String, body: [String: Any]
         switch provider {
         case .claude:
             path = "v1/messages"
             body = [
-                "model": model, "max_tokens": 32_000, "system": guidance.instructions,
+                "model": model, "max_tokens": 32_000, "system": question.instructions,
                 "messages": [["role": "user", "content": message]],
                 "output_config": ["effort": "medium", "format": ["type": "json_schema", "schema": schema]]
             ]
@@ -39,13 +39,13 @@ nonisolated struct ProviderCall {
             path = "v1/responses"
             body = [
                 "model": model, "store": false, "max_output_tokens": 25_000, "reasoning": ["effort": "medium"],
-                "input": [["role": "system", "content": guidance.instructions], ["role": "user", "content": message]],
+                "input": [["role": "system", "content": question.instructions], ["role": "user", "content": message]],
                 "text": ["format": ["type": "json_schema", "name": "check", "strict": true, "schema": schema]]
             ]
         case .gemini:
             path = "v1/interactions"
             body = [
-                "model": model, "store": false, "system_instruction": guidance.instructions, "input": message,
+                "model": model, "store": false, "system_instruction": question.instructions, "input": message,
                 "generation_config": ["thinking_level": "high", "max_output_tokens": 32_000],
                 "response_format": ["type": "text", "mime_type": "application/json", "schema": schema]
             ]

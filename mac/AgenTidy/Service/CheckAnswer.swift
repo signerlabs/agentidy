@@ -2,7 +2,7 @@ import Foundation
 
 /// The answer to a check, once every quote and every change in it was found in what was sent.
 nonisolated struct CheckAnswer: Decodable {
-    struct Problem: Decodable {
+    struct Problem: Decodable, Sendable {
         struct Source: Decodable {
             let title: String
             let url: URL
@@ -16,12 +16,12 @@ nonisolated struct CheckAnswer: Decodable {
         }
 
         struct Option: Decodable {
-            let id: String
+            var id: String
             let title: String
-            let changes: [Change]
+            var changes: [Change]
             /// Skills to take out of use, by the path of their SKILL.md.
-            let setAside: [String]?
-            let turnOff: [ServerName]?
+            var setAside: [String]?
+            var turnOff: [ServerName]?
         }
 
         /// The lines from `line` on that go, and the ones that take their place.
@@ -29,7 +29,11 @@ nonisolated struct CheckAnswer: Decodable {
             let path: String
             let line: Int
             let removed: [String]
-            let added: [String]
+            var added: [String]
+
+            func overlaps(_ other: Change) -> Bool {
+                path == other.path && line < other.line + other.removed.count && other.line < line + removed.count
+            }
         }
 
         struct ServerName: Decodable, Equatable {
@@ -38,16 +42,16 @@ nonisolated struct CheckAnswer: Decodable {
             let path: String
         }
 
-        let id: String
+        var id: String
         let kind: String
         /// What it is mostly about, as in `AssetKind`.
         let asset: String?
         let title: String
         let why: String
-        let agents: [String]
+        var agents: [String]
         let source: Source?
-        let evidence: [Quote]
-        let options: [Option]
+        var evidence: [Quote]
+        var options: [Option]
     }
 
     let findings: [Problem]
