@@ -1,11 +1,11 @@
 import Foundation
 
-/// What can go wrong with AgenTidy's server, in words for the user.
+/// What can go wrong with AgenTidy's server or an AI provider, in words for the user.
 enum ServiceProblem: Error, Equatable {
     case badEmail, badCode, codeExpired, tooManyRequests, signedOut, accountDisabled
-    case dailyLimit, tooLarge, checkFailed, notApproved, notFound, offline, unavailable
-    /// Only with the user's own API key.
-    case badKey(APIProvider), noCredit(APIProvider), providerBusy(APIProvider), noKey(APIProvider), provider(APIProvider, says: String), providerOffline(APIProvider)
+    case tooLarge, notApproved, notFound, offline, unavailable
+    /// From an AI check.
+    case checkFailed, badKey(APIProvider), noCredit(APIProvider), providerBusy(APIProvider), noKey(APIProvider), provider(APIProvider, says: String), providerOffline(APIProvider)
 
     init(code: String) {
         self = switch code {
@@ -15,9 +15,7 @@ enum ServiceProblem: Error, Equatable {
         case "too_many_requests": .tooManyRequests
         case "signed_out", "token_expired": .signedOut
         case "account_disabled": .accountDisabled
-        case "daily_limit": .dailyLimit
         case "too_large": .tooLarge
-        case "check_failed": .checkFailed
         case "not_approved": .notApproved
         case "not_found": .notFound
         default: .unavailable
@@ -45,7 +43,6 @@ enum ServiceProblem: Error, Equatable {
         case .tooManyRequests: "Too many tries. Wait a minute and try again."
         case .signedOut: "You’ve been signed out. Sign in and try again."
         case .accountDisabled: "This account can’t be used."
-        case .dailyLimit: "That was your last check for today. Come back tomorrow."
         case .tooLarge: "Too much to read at once. Turn some off and try again."
         case .checkFailed: "The AI didn’t finish. Try again."
         case .notApproved: "Another computer has to approve this Mac first."

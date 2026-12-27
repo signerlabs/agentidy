@@ -1,21 +1,21 @@
 import Foundation
 
 /// The answer to a check, once every quote and every change in it was found in what was sent.
-nonisolated struct CheckAnswer: Decodable {
-    struct Problem: Decodable, Sendable {
-        struct Source: Decodable {
+nonisolated enum CheckAnswer {
+    struct Problem: Sendable {
+        struct Source {
             let title: String
             let url: URL
         }
 
-        struct Quote: Decodable {
+        struct Quote {
             let path: String
             /// Nil for an MCP server.
             let line: Int?
             let quote: String
         }
 
-        struct Option: Decodable {
+        struct Option {
             var id: String
             let title: String
             var changes: [Change]
@@ -25,7 +25,7 @@ nonisolated struct CheckAnswer: Decodable {
         }
 
         /// The lines from `line` on that go, and the ones that take their place.
-        struct Change: Decodable {
+        struct Change {
             let path: String
             let line: Int
             let removed: [String]
@@ -36,7 +36,7 @@ nonisolated struct CheckAnswer: Decodable {
             }
         }
 
-        struct ServerName: Decodable, Equatable {
+        struct ServerName: Equatable {
             let name: String
             let agent: String
             let path: String
@@ -53,9 +53,6 @@ nonisolated struct CheckAnswer: Decodable {
         var evidence: [Quote]
         var options: [Option]
     }
-
-    let findings: [Problem]
-    let checksLeft: Int
 }
 
 nonisolated extension Finding {

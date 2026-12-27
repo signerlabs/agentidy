@@ -1,7 +1,7 @@
 import Foundation
 import Security
 
-/// AgenTidy's own server: sign-in by email code, and the AI check and backups for people who are signed in.
+/// AgenTidy's own server: sign-in by email code, backups for people who are signed in, and what is new for everyone.
 final class AgenTidyService: BackupService {
     private struct Failure: Decodable { let error: String }
     private struct Access: Decodable { let accessToken: String; let expiresAt: Double }
@@ -35,8 +35,8 @@ final class AgenTidyService: BackupService {
         keychain = Keychain(service: Keychain.signIn, account: account)
         deviceKeychain = Keychain(service: Keychain.device, account: account)
         let configuration = URLSessionConfiguration.ephemeral
-        // The server says nothing until the model is done.
-        configuration.timeoutIntervalForRequest = 240
+        // A large backup takes a while.
+        configuration.timeoutIntervalForRequest = 120
         session = URLSession(configuration: configuration)
         email = UserDefaults.standard.string(forKey: "email \(account)")
     }
@@ -69,27 +69,6 @@ final class AgenTidyService: BackupService {
         refreshToken = nil
         access = nil
         email = nil
-    }
-
-    // MARK: Check
-
-    func check(_ input: CheckInput) async throws(ServiceProblem) -> CheckAnswer {
-        struct Body: Encodable {
-            struct Document: Encodable { let path: String; let agents: [String]; let content: String }
-            struct Server: Encodable { let name: String; let agent: String; let path: String; let runs: String }
-            let files: [Document]
-            let skills: [Document]
-            let servers: [Server]
-        }
-        func documents(_ documents: [CheckInput.Document]) -> [Body.Document] {
-            documents.map { Body.Document(path: $0.path, agents: AITool.allCases.filter($0.agents.contains).map(\.rawValue), content: $0.content) }
-        }
-        let body = Body(
-            files: documents(input.documents), skills: documents(input.skillDocuments),
-            servers: input.servers.map { Body.Server(name: $0.name, agent: $0.agent.rawValue, path: $0.path, runs: CheckInput.runs($0)) }
-        )
-        let data = try await post("v1/check", body, token: accessToken(), timeout: 240)
-        return try decode(CheckAnswer.self, from: data)
     }
 
     private func accessToken() async throws(ServiceProblem) -> String {

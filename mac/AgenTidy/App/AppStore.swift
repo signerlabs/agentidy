@@ -54,7 +54,10 @@ final class AppStore {
     /// The list being reviewed. Nil shows the overview.
     private(set) var checkupTab: CheckupTab?
     var selectedFindingID: Finding.ID?
-    private(set) var aiSource = AISource.none
+    /// Whose model the AI check asks, with the user's own key.
+    private(set) var aiProvider: APIProvider?
+    /// The providers there is a key for on this Mac.
+    private(set) var savedKeys: [APIProvider] = []
     private(set) var isRunningAICheck = false
     private(set) var hasRunAICheck = false
     /// How many problems the last AI check added.
@@ -187,7 +190,8 @@ final class AppStore {
         states = [:]
         checkupTab = nil
         selectedFindingID = nil
-        aiSource = .none
+        aiProvider = nil
+        savedKeys = []
         isRunningAICheck = false
         hasRunAICheck = false
         newFromAI = 0
@@ -205,16 +209,12 @@ final class AppStore {
 
     private func useThisMac() {
         useAccountHere()
+        updateKeys()
         history = changer.load().map { HistoryEntry($0, home: home) }
     }
 
     private func useAccountHere() {
         accountEmail = service.email
-        if let provider = apiKeys.current {
-            aiSource = .apiKey(provider)
-        } else if isSignedIn {
-            aiSource = .account
-        }
         cloud = accountEmail.map { CloudStore(service: service, home: home, account: service.accountID(of: $0)) }
     }
 
@@ -321,31 +321,29 @@ final class AppStore {
 
     // MARK: AI check
 
-    /// The providers there is a key for on this Mac.
-    var savedKeys: [APIProvider] { isDemo ? [] : apiKeys.providers }
+    private func updateKeys() {
+        savedKeys = apiKeys.providers
+        aiProvider = apiKeys.current
+    }
 
     /// Asks the provider whether the key works before it is kept.
     func addKey(_ key: String, for provider: APIProvider) async throws(ServiceProblem) {
         if !isDemo {
             do throws(ProviderProblem) { try await ProviderService(call: call(to: provider), key: key).checkKey() } catch { throw ServiceProblem(error, from: provider) }
             apiKeys.save(key, for: provider)
+            updateKeys()
         }
-        aiSource = .apiKey(provider)
+        aiProvider = provider
     }
 
     func useKey(for provider: APIProvider) {
         if !isDemo { apiKeys.use(provider) }
-        aiSource = .apiKey(provider)
+        aiProvider = provider
     }
 
     func removeKey(for provider: APIProvider) {
         apiKeys.remove(provider)
-        if aiSource == .apiKey(provider) { aiSource = isSignedIn ? .account : .none }
-    }
-
-    func useAccountForAI() {
-        if !isDemo { apiKeys.useNone() }
-        aiSource = .account
+        updateKeys()
     }
 
     private func call(to provider: APIProvider) -> ProviderCall {
@@ -354,18 +352,18 @@ final class AppStore {
 
     /// Asks AI about what the user agreed to send, and shows what comes back.
     func runAICheck(of input: CheckInput) {
+        guard let provider = aiProvider else { return }
         showAICheck()
         checkTask?.cancel()
         checkTask = Task {
             // As they are now. The scan may be a while ago.
             let input = await input.cleaned()
             do throws(ServiceProblem) {
-                let problems = try await ask(about: input)
+                let problems = try await ask(provider, about: input)
                 if Task.isCancelled { return }
                 finishAICheck(with: problems.compactMap { Finding($0, input: input, home: home) })
             } catch {
                 if Task.isCancelled { return }
-                if error == .signedOut { forgetAccount() }
                 withAnimation(.smooth) {
                     isRunningAICheck = false
                     aiProblem = error
@@ -374,8 +372,7 @@ final class AppStore {
         }
     }
 
-    private func ask(about input: CheckInput) async throws(ServiceProblem) -> [CheckAnswer.Problem] {
-        guard case .apiKey(let provider) = aiSource else { return try await service.check(input).findings }
+    private func ask(_ provider: APIProvider, about input: CheckInput) async throws(ServiceProblem) -> [CheckAnswer.Problem] {
         guard let key = apiKeys[provider] else {
             removeKey(for: provider)
             throw .noKey(provider)
@@ -656,7 +653,6 @@ final class AppStore {
     private func forgetAccount() {
         accountEmail = nil
         cloud = nil
-        if aiSource == .account { aiSource = .none }
     }
 
     // MARK: Backup

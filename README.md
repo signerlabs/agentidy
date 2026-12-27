@@ -46,18 +46,15 @@ Your Mac finds these on its own, without a language model:
 
 Whether a rule is unclear, outdated or contradicts another one needs a language model. That is the AI check, and it only runs when you start it.
 
-## Two ways to use the AI check
+## The AI check
 
-| | Your own API key | Sign in |
-|---|---|---|
-| **Model** | Claude, OpenAI or Gemini, with your key | OpenAI's GPT, provided by us. Free in the first release for anyone who signs in, with a daily limit. |
-| **What leaves your Mac** | What you choose to check, sent straight to the provider you picked | What you choose to check, sent through our server to OpenAI |
-| **Where your key is** | In your Mac's Keychain | You don't need one |
-| **Backup** | Not included | Included, if you turn it on |
+It runs on your own API key, from Anthropic, OpenAI or Google. You don't need an account with us.
 
-Of a skill, the AI check sends the description. Of an MCP server, it sends the name and the command.
+- **Where your key is:** in your Mac's Keychain. It is only sent to the provider it belongs to.
+- **What leaves your Mac:** what you choose to check, sent straight to that provider and never through our server. Of a skill, the AI check sends the description. Of an MCP server, it sends the name and the command.
+- **What it costs:** your provider bills you for what you use. That is a few cents for a small setup and a dollar or more for a large one.
 
-A check asks more than one question. A large setup is split by what an agent reads together, each part is checked on its own, and what was found is reviewed once more before you see it. With your own key, a check of a large setup therefore uses more tokens than its files alone.
+A check asks more than one question. A large setup is split by what an agent reads together, each part is checked on its own, and what was found is reviewed once more before you see it. It therefore uses more tokens than the files alone.
 
 ## Backup and a new Mac
 
@@ -118,7 +115,7 @@ The screens for recommendations and for everything you have set up are hidden fo
 | `-atHome <folder>` | Treats that folder as your home folder and keeps the history there too, so your own files stay as they are. |
 | `-atDevice <name>` | Acts as another computer with that name, to try a backup and a restore on one Mac. |
 | `-atServer <address>` | Uses another server than `https://api.agentidy.app`. |
-| `-atProvider <address>` | Sends checks with your own key there instead of to Anthropic, OpenAI or Google. |
+| `-atProvider <address>` | Sends AI checks there instead of to Anthropic, OpenAI or Google. |
 
 The tests in `mac/AgenTidyTests` cover the scan, the checks, changing and undoing files, the removal of keys, backing up and restoring, and the answers of an AI. `StoryTests.swift` follows four people from beginning to end. None of them looks at your real home folder. `mac/AgenTidyUITests` clicks through the app with sample data.
 

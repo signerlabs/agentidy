@@ -1,6 +1,6 @@
 import Foundation
 
-/// Why a provider gave no answer to a check with the user's own key.
+/// Why a provider gave no answer to a check.
 nonisolated enum ProviderProblem: Error, Equatable {
     case badKey, noCredit, busy, tooLarge, noAnswer, offline
     /// The key can't use this model. Another one may do.

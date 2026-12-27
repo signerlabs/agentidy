@@ -105,10 +105,7 @@ struct AIConfirmStep: View {
         if store.isDemo { store.runSampleAICheck() } else { store.runAICheck(of: chosen) }
     }
 
-    private var recipient: String {
-        switch store.aiSource {
-        case .apiKey(let provider): "It goes straight to \(provider.company), using your key."
-        default: "It goes through AgenTidy’s server to OpenAI."
-        }
+    private var recipient: String? {
+        store.aiProvider.map { "It goes straight to \($0.company), using your key." }
     }
 }

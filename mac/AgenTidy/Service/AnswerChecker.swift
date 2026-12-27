@@ -2,8 +2,6 @@ import Foundation
 
 /// Keeps only what can be proven against what was sent: every quote and every line to be changed is in the
 /// file at the place it names. The rest is thrown away, so a made-up quote never reaches the user.
-///
-/// AgenTidy's server does the same for its own checks. This is for checks with the user's own key.
 nonisolated struct AnswerChecker {
     private typealias Problem = CheckAnswer.Problem
 

@@ -6,14 +6,13 @@ final class MainFlowTests: XCTestCase {
     func testScanFixAndUndo() {
         continueAfterFailure = false
         let app = XCUIApplication()
-        app.launchArguments = ["-atFastDemo", "-ApplePersistenceIgnoreState", "YES"]
+        app.launchArguments = ["-ApplePersistenceIgnoreState", "YES", "-atFastDemo"]
         app.launch()
 
         app.buttons["welcome.scan"].click()
         XCTAssert(app.buttons["checkup.ai"].waitForExistence(timeout: 10))
         app.buttons["checkup.ai"].click()
 
-        app.buttons["ai.key"].click()
         app.secureTextFields["ai.keyField"].click()
         app.secureTextFields["ai.keyField"].typeText("demo")
         app.buttons["ai.keyContinue"].click()
@@ -42,7 +41,7 @@ final class MainFlowTests: XCTestCase {
     func testBackUp() {
         continueAfterFailure = false
         let app = XCUIApplication()
-        app.launchArguments = ["-atFastDemo", "-ApplePersistenceIgnoreState", "YES"]
+        app.launchArguments = ["-ApplePersistenceIgnoreState", "YES", "-atFastDemo"]
         app.launch()
 
         app.buttons["welcome.scan"].click()

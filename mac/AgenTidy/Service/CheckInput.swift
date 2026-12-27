@@ -1,6 +1,6 @@
 import Foundation
 
-/// What goes to an AI for a check. The same as in AgenTidy's server.
+/// What goes to an AI for a check.
 nonisolated struct CheckInput: Sendable {
     /// A rule file, or the front matter of a skill.
     struct Document: Sendable {
@@ -9,7 +9,7 @@ nonisolated struct CheckInput: Sendable {
         let content: String
     }
 
-    /// The same limits as the server's.
+    /// The most for one check.
     static let mostFiles = 60
     static let mostSkills = 200
     static let mostServers = 100

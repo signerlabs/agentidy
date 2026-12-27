@@ -33,7 +33,7 @@ struct SidebarView: View {
     }
 
     /// Once signed in, the email says enough.
-    private var accountDetail: String? { store.isSignedIn ? nil : "For AI and backup" }
+    private var accountDetail: String? { store.isSignedIn ? nil : "For backup" }
 
     private func count(for section: MainSection) -> Int {
         switch section {

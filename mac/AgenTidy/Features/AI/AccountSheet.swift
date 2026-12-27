@@ -6,7 +6,7 @@ struct AccountSheet: View {
 
     var body: some View {
         SheetFrame(title: "Your account", subtitle: store.accountEmail, width: 480) {
-            Text("Includes a few free AI checks a day.")
+            Text("Keeps your backups, so you can set up another Mac from them.")
         } actions: {
             Button("Sign Out") {
                 store.signOut()

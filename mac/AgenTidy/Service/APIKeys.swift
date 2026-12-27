@@ -11,10 +11,10 @@ struct APIKeys {
         return APIProvider.allCases.filter { names.contains($0.rawValue) }
     }
 
-    /// The one used most recently, as long as its key is still there.
+    /// The one used most recently, or another one when its key is gone.
     var current: APIProvider? {
         let last = UserDefaults.standard.string(forKey: Self.last).flatMap(APIProvider.init)
-        return providers.first { $0 == last }
+        return providers.first { $0 == last } ?? providers.first
     }
 
     subscript(_ provider: APIProvider) -> String? { keychain(provider).read() }
@@ -26,8 +26,6 @@ struct APIKeys {
     }
 
     func use(_ provider: APIProvider) { UserDefaults.standard.set(provider.rawValue, forKey: Self.last) }
-    /// From now on the free check is the usual one again.
-    func useNone() { UserDefaults.standard.removeObject(forKey: Self.last) }
 
     func remove(_ provider: APIProvider) {
         keychain(provider).delete()

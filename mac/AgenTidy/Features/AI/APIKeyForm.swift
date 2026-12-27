@@ -2,7 +2,6 @@ import SwiftUI
 
 /// Picks a provider and adds a key for it, or uses the one that is saved.
 struct APIKeyForm: View {
-    let cancelTitle: String
     let cancel: () -> Void
     let finish: () -> Void
 
@@ -17,7 +16,7 @@ struct APIKeyForm: View {
     private var hasSavedKey: Bool { store.savedKeys.contains(provider) && !isReplacing }
 
     var body: some View {
-        SheetFrame(title: "Use your API key", subtitle: "It stays in this Mac’s Keychain. The provider bills you for what you use, usually less than a dollar a check.") {
+        SheetFrame(title: "Use your API key", subtitle: "It stays in this Mac’s Keychain. The provider bills you for what you use: a few cents for a small setup, a dollar or more for a large one.") {
             CapsulePicker(options: APIProvider.allCases.map { CapsuleOption(value: $0, title: $0.name) }, selection: $provider, name: "ai.provider")
             if hasSavedKey {
                 HStack(spacing: Metrics.small) {
@@ -60,20 +59,20 @@ struct APIKeyForm: View {
                     .foregroundStyle(.secondary)
             }
         } actions: {
-            Button(cancelTitle, action: cancel)
-                .keyboardShortcut(.cancelAction)
             Spacer()
             if isWorking {
                 ProgressView()
                     .controlSize(.small)
             }
+            Button("Cancel", role: .cancel, action: cancel)
+                .keyboardShortcut(.cancelAction)
             Button("Continue", action: advance)
                 .buttonStyle(.pill(.primary))
                 .keyboardShortcut(.defaultAction)
                 .disabled(isWorking || (!hasSavedKey && trimmed.isEmpty))
                 .accessibilityIdentifier("ai.keyContinue")
         }
-        .onAppear { if case .apiKey(let current) = store.aiSource { provider = current } }
+        .onAppear { if let current = store.aiProvider { provider = current } }
         .onChange(of: provider) {
             key = ""
             problem = nil

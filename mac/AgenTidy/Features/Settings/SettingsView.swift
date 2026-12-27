@@ -65,7 +65,7 @@ struct SettingsView: View {
         .frame(width: 520)
         .fixedSize(horizontal: false, vertical: true)
         .sheet(isPresented: $isAddingKey) {
-            APIKeyForm(cancelTitle: "Cancel", cancel: { isAddingKey = false }, finish: { isAddingKey = false })
+            APIKeyForm(cancel: { isAddingKey = false }, finish: { isAddingKey = false })
         }
         .onAppear { reminds = DailyReminder.isOn }
     }
