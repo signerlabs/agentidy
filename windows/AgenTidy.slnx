@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/AgenTidy.Core/AgenTidy.Core.csproj" />
+    <Project Path="src/AgenTidy.App/AgenTidy.App.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/AgenTidy.Core.Tests/AgenTidy.Core.Tests.csproj" />
+  </Folder>
+</Solution>

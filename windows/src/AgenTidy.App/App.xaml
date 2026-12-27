@@ -1,0 +1,22 @@
+<Application
+    x:Class="AgenTidy.App.App"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    HighContrastAdjustment="None">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
+                <ResourceDictionary Source="ms-appx:///Shared/Styles.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <!-- The green of the app in Windows' own controls. Light mode uses Dark1, dark mode Light2. -->
+            <Color x:Key="SystemAccentColor">#FF0A6E5A</Color>
+            <Color x:Key="SystemAccentColorDark1">#FF0A6E5A</Color>
+            <Color x:Key="SystemAccentColorDark2">#FF085A4A</Color>
+            <Color x:Key="SystemAccentColorDark3">#FF06473A</Color>
+            <Color x:Key="SystemAccentColorLight1">#FF1E8670</Color>
+            <Color x:Key="SystemAccentColorLight2">#FF4DBFA3</Color>
+            <Color x:Key="SystemAccentColorLight3">#FF8FF2C9</Color>
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>

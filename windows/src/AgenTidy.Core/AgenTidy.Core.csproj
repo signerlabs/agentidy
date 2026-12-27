@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Everything below the interface: scan, checks, changing files, backup, AI check, app state. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <RootNamespace>AgenTidy.Core</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+    <InternalsVisibleTo Include="AgenTidy.Core.Tests" />
+    <!-- One copy for both apps. -->
+    <EmbeddedResource Include="..\..\..\mac\AgenTidy\Resources\Guidance.json" LogicalName="Guidance.json" />
+  </ItemGroup>
+</Project>

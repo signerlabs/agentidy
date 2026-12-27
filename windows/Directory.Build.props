@@ -1,0 +1,17 @@
+<Project>
+  <!-- Settings every project here shares. Package versions are in Directory.Packages.props. -->
+  <PropertyGroup>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AnalysisLevel>latest</AnalysisLevel>
+    <!-- The same numbering as the Mac app's. scripts/release.ps1 reads it from here. -->
+    <Version>0.1.3</Version>
+    <Company>Signer Labs</Company>
+    <Product>AgenTidy</Product>
+    <Copyright>© Signer Labs</Copyright>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <Deterministic>true</Deterministic>
+  </PropertyGroup>
+</Project>
