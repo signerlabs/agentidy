@@ -64,4 +64,7 @@ public sealed class Launch
     public FileChanger Changer() => new(Paths.Join(DataFolder, "History"), Variables);
 
     public PCScanner Scanner() => new(Home, Variables, machine);
+
+    /// <summary>Tells what the agents read of the files as this folder shows them, for the agents and projects a scan found.</summary>
+    public LoadCounter Counter(HomeFolder home, ScanResult like) => LoadCounter.Of(home, like, Variables, machine);
 }

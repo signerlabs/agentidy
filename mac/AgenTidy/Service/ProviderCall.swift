@@ -95,6 +95,18 @@ nonisolated struct ProviderCall {
         return Data(text.utf8)
     }
 
+    /// How many tokens an answer used, as the provider counts them: what was sent and what was written,
+    /// thinking included. An error brings no answer, so nothing was used. Nil when an answer doesn't say.
+    func tokens(in data: Data, status: Int) -> Int? {
+        let body = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] ?? [:]
+        guard (200..<300).contains(status), !(body["error"] is [String: Any]) else { return 0 }
+        guard let usage = body["usage"] as? [String: Any] else { return nil }
+        guard provider == .claude else { return usage["total_tokens"] as? Int }
+        // Claude gives no sum. What goes through its cache isn't part of the input.
+        guard let input = usage["input_tokens"] as? Int, let output = usage["output_tokens"] as? Int else { return nil }
+        return input + output + ["cache_creation_input_tokens", "cache_read_input_tokens"].reduce(0) { $0 + (usage[$1] as? Int ?? 0) }
+    }
+
     private static func steps(_ list: Any?, type: String) -> [[String: Any]] {
         (list as? [[String: Any]] ?? []).filter { $0["type"] as? String == type }
     }

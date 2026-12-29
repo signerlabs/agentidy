@@ -1,3 +1,4 @@
+using System.Globalization;
 using AgenTidy.Core;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
@@ -52,8 +53,10 @@ public sealed partial class AICheckTile : LiveView
             if (Store.IsRunningAICheck) return Store.IsDemo ? "Usually under a minute." : "This can take a minute or two.";
             if (Store.AIProblem is { } problem) return problem.Message;
             if (!Store.HasRunAICheck) return "Finds what’s unclear, outdated or in conflict.";
-            if (Store.IsDemo) return Store.NewFromAI == 0 ? "Nothing new." : $"{Store.NewFromAI} more found.";
-            return Store.NewFromAI == 0 ? "Nothing to fix." : $"{Store.NewFromAI} found.";
+            // The check runs on the user's key, so it says what it spent.
+            var spent = Store.AICheckTokens is { } tokens ? $" It used {tokens.ToString("N0", CultureInfo.InvariantCulture)} tokens." : "";
+            if (Store.IsDemo) return (Store.NewFromAI == 0 ? "Nothing new." : $"{Store.NewFromAI} more found.") + spent;
+            return (Store.NewFromAI == 0 ? "Nothing to fix." : $"{Store.NewFromAI} found.") + spent;
         }
     }
 }

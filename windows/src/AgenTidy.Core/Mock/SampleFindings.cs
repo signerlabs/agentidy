@@ -26,7 +26,13 @@ public static class SampleFindings
                     +command = "npx"
                     +args = ["-y", "@notionhq/notion-mcp-server"]
                     """))
-                ])
+                ], Effect: new ContextEffect(
+                    Changes: [
+                        new ContextLoad(AITool.Codex, new LoadScope.Always(), 188),
+                        new ContextLoad(AITool.Codex, new LoadScope.WhenUsed(), 1_480)
+                    ],
+                    Gain: "Codex can start Notion.",
+                    Note: "Codex keeps the names of Notion’s tools in every request. It looks up the rest when it needs them."))
             ]
         ),
         new Finding(
@@ -50,7 +56,9 @@ public static class SampleFindings
                      # Newsletter
                      Thank the writer first, then explain the edit.
                     """))
-                ])
+                ], Effect: new ContextEffect(
+                    Changes: [new ContextLoad(AITool.Claude, new LoadScope.Project("newsletter"), 842)],
+                    Gain: "Claude Code starts reading AGENTS.md."))
             ]
         ),
         new Finding(
@@ -73,7 +81,13 @@ public static class SampleFindings
                     +~\.gemini\config\skills\weekly-report
                     +~\.gemini\config\skills\meeting-notes
                     """))
-                ])
+                ], Effect: new ContextEffect(
+                    Changes: [
+                        new ContextLoad(AITool.Gemini, new LoadScope.Always(), 96),
+                        new ContextLoad(AITool.Gemini, new LoadScope.WhenUsed(), 1_874)
+                    ],
+                    Gain: "Gemini finds weekly-report and meeting-notes.",
+                    Note: "Gemini reads the name and description of each skill with every request, and the rest when it uses the skill."))
             ]
         ),
         new Finding(
@@ -95,13 +109,17 @@ public static class SampleFindings
                     -Write in Spanish unless I ask for English.
                     +Write everything we publish in English.
                     """))
-                ]),
+                ], Effect: new ContextEffect(
+                    Changes: [new ContextLoad(AITool.Codex, new LoadScope.Always(), -2)],
+                    Note: "About the same size. This one settles which rule your agents follow.")),
                 new FixOption(Id: "spanish", Title: "Write in Spanish unless I ask", Changes: [
                     new FileChange(Path: @"~\.claude\CLAUDE.md", Lines: DiffLine.Parse("""
                     -Write everything we publish in English.
                     +Write in Spanish unless I ask for English.
                     """))
-                ]),
+                ], Effect: new ContextEffect(
+                    Changes: [new ContextLoad(AITool.Claude, new LoadScope.Always(), 2)],
+                    Note: "About the same size. This one settles which rule your agents follow.")),
                 new FixOption(Id: "both", Title: "Chat in Spanish, publish in English", Changes: [
                     new FileChange(Path: @"~\.claude\CLAUDE.md", Lines: DiffLine.Parse("""
                     -Write everything we publish in English.
@@ -111,7 +129,12 @@ public static class SampleFindings
                     -Write in Spanish unless I ask for English.
                     +Talk to me in Spanish. Write everything we publish in English.
                     """))
-                ])
+                ], Effect: new ContextEffect(
+                    Changes: [
+                        new ContextLoad(AITool.Claude, new LoadScope.Always(), 7),
+                        new ContextLoad(AITool.Codex, new LoadScope.Always(), 5)
+                    ],
+                    Note: "About the same size. This one settles which rule your agents follow."))
             ]
         ),
         new Finding(
@@ -133,12 +156,19 @@ public static class SampleFindings
                     -publish-post
                     +publish-newsletter
                     """))
-                ]),
+                ], Effect: new ContextEffect(
+                    Changes: [
+                        new ContextLoad(AITool.Claude, new LoadScope.Project("newsletter"), 41),
+                        new ContextLoad(AITool.Claude, new LoadScope.WhenUsed(), 386)
+                    ],
+                    Gain: "Claude Code can use the newsletter’s own publish skill.")),
                 new FixOption(Id: "remove", Title: "Remove the newsletter one", Changes: [
                     new FileChange(Path: @"~\Projects\newsletter\.claude\skills\", Lines: DiffLine.Parse("""
                     -publish-post
                     """))
-                ])
+                ], Effect: new ContextEffect(
+                    Changes: [],
+                    Note: "Claude Code never read this copy, so nothing it reads changes size."))
             ]
         ),
         new Finding(
@@ -164,7 +194,9 @@ public static class SampleFindings
                     new FileChange(Path: FileChange.Variables, Lines: DiffLine.Parse("""
                     +NOTION_TOKEN=ntn_••••••••••••
                     """))
-                ])
+                ], Effect: new ContextEffect(
+                    Changes: [],
+                    Note: "Agents don’t read what is in this file or in your variables, so nothing they read changes size."))
             ]
         ),
         new Finding(
@@ -185,7 +217,9 @@ public static class SampleFindings
                     -Follow the tone in @docs/style.md
                     +Follow the tone in @docs/writing-style.md
                     """))
-                ])
+                ], Effect: new ContextEffect(
+                    Changes: [new ContextLoad(AITool.Claude, new LoadScope.Project("newsletter"), 512)],
+                    Gain: "Claude Code starts reading docs/writing-style.md."))
             ]
         ),
         new Finding(
@@ -216,7 +250,12 @@ public static class SampleFindings
                     +1. Check every product photo…
                     +   (184 more lines)
                     """))
-                ])
+                ], Effect: new ContextEffect(
+                    Changes: [
+                        new ContextLoad(AITool.Claude, new LoadScope.Always(), -2_310),
+                        new ContextLoad(AITool.Claude, new LoadScope.WhenUsed(), 2_352)
+                    ],
+                    Note: "The skill’s name and description stay in every request. The checklist is read only when you launch the shop."))
             ]
         ),
         new Finding(
@@ -237,7 +276,8 @@ public static class SampleFindings
                      Ask me before you publish anything.
                     -Stop after every file you edit and wait for me to say OK.
                     """))
-                ])
+                ], Effect: new ContextEffect(
+                    Changes: [new ContextLoad(AITool.Claude, new LoadScope.Always(), -17)]))
             ]
         )
     ];

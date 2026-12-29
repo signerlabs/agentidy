@@ -234,6 +234,16 @@ public sealed class FileChanger(string folder, IVariables variables)
             .OfType<SavedChange>().OrderByDescending(change => change.Date)];
     }
 
+    /// <summary>Keeps what was found out about a change after it was made. The files it changed stay as they are.</summary>
+    public void Note(SavedChange change)
+    {
+        try
+        {
+            Save(change, []);
+        }
+        catch (Exception error) when (Files.IsExpected(error)) { }
+    }
+
     private string FolderOf(Guid id) => Paths.Join(folder, id.ToString().ToUpperInvariant());
 
     /// <summary>Rule files are private, and may hold keys. The folder is in the part of the profile that only this user can open.</summary>

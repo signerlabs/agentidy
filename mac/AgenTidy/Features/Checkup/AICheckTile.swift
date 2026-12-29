@@ -70,7 +70,9 @@ struct AICheckTile: View {
         if store.isRunningAICheck { return store.isDemo ? "Usually under a minute." : "This can take a minute or two." }
         if let problem = store.aiProblem { return problem.message }
         guard store.hasRunAICheck else { return "Finds what’s unclear, outdated or in conflict." }
-        if store.isDemo { return store.newFromAI == 0 ? "Nothing new." : "\(store.newFromAI) more found." }
-        return store.newFromAI == 0 ? "Nothing to fix." : "\(store.newFromAI) found."
+        // The check runs on the user's key, so it says what it spent.
+        let spent = store.aiCheckTokens.map { " It used \($0.formatted()) tokens." } ?? ""
+        if store.isDemo { return (store.newFromAI == 0 ? "Nothing new." : "\(store.newFromAI) more found.") + spent }
+        return (store.newFromAI == 0 ? "Nothing to fix." : "\(store.newFromAI) found.") + spent
     }
 }

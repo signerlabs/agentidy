@@ -4,9 +4,16 @@ public sealed record HistoryEntry(DateTimeOffset Date, string Title, IReadOnlyLi
 {
     public Guid Id { get; init; } = Guid.NewGuid();
     public bool IsUndone { get; init; }
+    /// <summary>What the change did to what the agents read, counted again once it was made. Null where that isn't known.</summary>
+    public ContextEffect? Effect { get; init; }
+    /// <summary>The same as the user was shown it before agreeing.</summary>
+    public ContextEffect? Planned { get; init; }
 
     public static HistoryEntry Of(SavedChange change, HomeFolder home) =>
-        new(change.Date, change.Title, [.. change.Steps.Select(step => step.Shown(home))], new HistoryAction.Files(change)) { Id = change.Id, IsUndone = change.IsUndone };
+        new(change.Date, change.Title, [.. change.Steps.Select(step => step.Shown(home))], new HistoryAction.Files(change))
+        {
+            Id = change.Id, IsUndone = change.IsUndone, Effect = change.Effect, Planned = change.Planned
+        };
 
     public string Symbol => Action switch
     {

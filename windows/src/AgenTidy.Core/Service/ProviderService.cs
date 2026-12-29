@@ -14,6 +14,14 @@ public sealed class ProviderService(ProviderCall call, string key, HttpMessageHa
     /// <summary>How long to wait before the second try when the provider is busy. Twice as long before each one after that.</summary>
     public TimeSpan Pause { get; init; } = TimeSpan.FromSeconds(3);
 
+    private readonly Lock counting = new();
+
+    /// <summary>
+    /// What the answers used of the user's key so far, also those that could not be used. Null once one
+    /// came without a count: part of a sum would look like all of it.
+    /// </summary>
+    public int? Tokens { get; private set; } = 0;
+
     /// <summary>New keys may only ask for so much in a minute.</summary>
     private const int MostAtOnce = 6;
     private const int MostTries = 6;
@@ -85,6 +93,7 @@ public sealed class ProviderService(ProviderCall call, string key, HttpMessageHa
             {
                 var (data, response) = await SendAsync(call.Ask(question, message, model, key), 300, stop);
                 if (response.Headers.TryGetValues("Retry-After", out var values) && double.TryParse(values.First(), CultureInfo.InvariantCulture, out var seconds)) wait = TimeSpan.FromSeconds(Math.Clamp(seconds, 0, 60));
+                lock (counting) Tokens += call.Tokens(data, (int)response.StatusCode);
                 var text = call.Answer(data, (int)response.StatusCode);
                 try
                 {

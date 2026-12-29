@@ -57,6 +57,39 @@ struct FindingDetail: View {
                         ForEach(option.changes) { DiffView(change: $0) }
                     }
                 }
+
+                // What a fix did counts once it is made, and what it would do until then.
+                if let effect = isFixed ? store.madeEffect(of: finding.id) : chosenOption?.effect {
+                    // What the agents read without this fix, and with it.
+                    let before = store.loads(without: finding.id)
+                    let lines = LoadChange.lines(from: store.shown(before), to: store.shown(before.applying(effect.changes)))
+                    section("After") {
+                        VStack(alignment: .leading, spacing: 14) {
+                            if let gain = effect.gain {
+                                Label {
+                                    Text(gain)
+                                        .fontWeight(.medium)
+                                } icon: {
+                                    Image(systemName: "checkmark.circle.fill")
+                                        .foregroundStyle(.tint)
+                                }
+                            }
+                            if !lines.isEmpty { LoadChart(lines: lines, afterTitle: isFixed ? "Now" : "After") }
+                            if let note = effect.note ?? effect.sameSize {
+                                Text(note)
+                                    .lineSpacing(2)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                            Text(caption(for: lines))
+                                .font(.detail)
+                                .foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(Metrics.medium)
+                        .card()
+                    }
+                }
             }
             .frame(maxWidth: Metrics.readingWidth, alignment: .leading)
             .padding(.horizontal, 32)
@@ -80,6 +113,21 @@ struct FindingDetail: View {
     }
 
     private var isOpen: Bool { store.state(of: finding) == .open }
+
+    /// Skipping leaves the files as they were, so only a fix that was made has numbers of its own.
+    private var isFixed: Bool {
+        if case .fixed = store.state(of: finding) { true } else { false }
+    }
+
+    /// Where the numbers come from, and when the agents notice the change.
+    private func caption(for lines: [LoadChange]) -> String {
+        var parts: [String] = []
+        if !lines.isEmpty {
+            parts.append(LoadChart.basis(of: lines))
+            if isFixed { parts.append("These are the numbers after the fix.") }
+        }
+        return (parts + ["New conversations pick this up."]).joined(separator: " ")
+    }
 
     private var chosenOption: FixOption? {
         finding.needsDecision ? .joining(finding.options.filter { chosen.contains($0.id) }) : finding.options.first

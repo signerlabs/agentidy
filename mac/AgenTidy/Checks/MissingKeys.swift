@@ -109,7 +109,7 @@ nonisolated extension SetupChecker {
     private func isInRepository(_ server: MCPServer) -> Bool {
         guard let project = server.project, server.path != "~/.claude.json" else { return false }
         let parents = home.folders(downTo: URL(filePath: project)), name = [.claude: ".mcp.json", .codex: ".codex", .gemini: ".agents"][server.agent]!
-        guard let top = parents.firstIndex(where: { home.exists($0.appending(path: ".git")) }) else { return false }
+        guard let top = parents.lastIndex(where: { home.exists($0.appending(path: ".git")) }) else { return false }
         return !parents[top...].contains { home.text(of: $0.appending(path: ".gitignore"))?.contains(name) == true }
     }
 

@@ -28,6 +28,25 @@ nonisolated struct ClaudeSettings {
         Set(all.flatMap { ($0["skillOverrides"] as? [String: Any] ?? [:]).filter { $0.value as? String != "on" }.keys })
     }
 
+    /// How each skill is listed where the settings say so: "name-only", "user-invocable-only" or "off".
+    var skillListing: [String: String] {
+        all.reduce(into: [:]) { listing, settings in
+            for (name, value) in settings["skillOverrides"] as? [String: Any] ?? [:] where listing[name] == nil && value as? String != "on" { listing[name] = value as? String }
+        }
+    }
+
+    /// Whether it reads CLAUDE.md, AGENTS.md or both, where the user chose. It ignores this in a project's settings.
+    /// https://code.claude.com/docs/en/memory#choose-which-instruction-files-load
+    var instructionFiles: String? {
+        // What an organization set comes last here, and wins.
+        general.reversed().lazy.compactMap { settings in
+            let plugins = settings["pluginConfigs"] as? [String: Any] ?? [:]
+            return ["cc-plugin-agents-md@builtin", "agents-md@builtin"].lazy.compactMap { name in
+                ((plugins[name] as? [String: Any])?["options"] as? [String: Any])?["instructionFiles"] as? String
+            }.first
+        }.first
+    }
+
     /// False for a server that was turned off or never approved.
     func uses(_ server: MCPServer) -> Bool {
         let denied = general.flatMap { $0["deniedMcpServers"] as? [[String: Any]] ?? [] }.contains { $0["serverName"] as? String == server.name }

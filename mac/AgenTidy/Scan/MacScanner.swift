@@ -21,6 +21,11 @@ nonisolated struct MacScanner {
         self.programFolders = programFolders
     }
 
+    /// For a home folder with changes that haven't been made.
+    init(home: HomeFolder) {
+        self.home = home
+    }
+
     func scan() -> ScanResult {
         var result = ScanResult()
         for tool in AITool.allCases {
@@ -35,6 +40,18 @@ nonisolated struct MacScanner {
         addPlugins(to: &result, codex: codex)
         result.findings = SetupChecker(home: home, programs: programs, scan: result).findings()
         result.visited = result.ruleFiles.map(\.path) + result.skills.map(\.path) + result.servers.map(\.path)
+        return result
+    }
+
+    /// Only the rules and skills, for the agents and projects an earlier scan found. That is all it
+    /// takes to tell what the agents read.
+    func rulesAndSkills(like scan: ScanResult) -> ScanResult {
+        var result = ScanResult()
+        result.installs = scan.installs
+        result.projects = scan.projects
+        let codex = home.toml(at: home[".codex/config.toml"])
+        addRules(to: &result, codex: codex)
+        addSkills(to: &result, codex: codex)
         return result
     }
 
@@ -110,12 +127,13 @@ nonisolated struct MacScanner {
 
         func add(_ url: URL, for tool: AITool) {
             guard tools.contains(tool) else { return }
-            let real = url.resolvingSymlinksInPath()
+            let real = home.real(url)
             if let position = positions[real.path] {
-                files[position].agents.insert(tool)
+                if files[position].agents.insert(tool).inserted { result.rulePlaces[tool, default: []].append(url) }
             } else if let content = home.text(of: real) {
                 positions[real.path] = files.count
                 files.append(RuleFile(path: home.shortPath(url), url: real, agents: [tool], content: content))
+                result.rulePlaces[tool, default: []].append(url)
             }
         }
 
@@ -124,29 +142,35 @@ nonisolated struct MacScanner {
         let codexNames = ["AGENTS.override.md", "AGENTS.md"]
         if let rules = firstWithText(codexNames, in: home[".codex"]) { add(rules, for: .codex) }
         for name in ["AGENTS.md", "GEMINI.md", "config/AGENTS.md", "config/GEMINI.md"] { add(home[".gemini/" + name], for: .gemini) }
-        for rule in home.markdownFiles(in: home[".gemini/config/rules"]) { add(rule, for: .gemini) }
+        for rule in home.markdownFiles(rightIn: home[".gemini/config/rules"]) { add(rule, for: .gemini) }
 
         // Codex can be told to look for other names too, and to start at something else than a repository.
         let codexProjectNames = codexNames + (settings?.entry("project_doc_fallback_filenames")?.strings ?? [])
         let codexTops = settings?.entry("project_root_markers")?.strings ?? [".git"]
+        let claudeReads = ClaudeSettings(home: home, folders: []).instructionFiles
         for project in result.projects {
             let parents = home.folders(downTo: project)
             let claudeNames = ["CLAUDE.md", ".claude/CLAUDE.md", "CLAUDE.local.md"]
+            // Claude Code only turns to AGENTS.md when there is no CLAUDE.md in the folder or above it, unless a setting says otherwise.
+            let readsAgentsFile = switch claudeReads {
+            case "claude-md-and-agents-md": true
+            case "claude-md", "managed-only": false
+            default: !parents.contains { folder in claudeNames.contains { home.exists(folder.appending(path: $0)) } }
+            }
             for folder in parents {
-                for name in claudeNames { add(folder.appending(path: name), for: .claude) }
+                for name in claudeNames + (readsAgentsFile ? ["AGENTS.md", ".claude/AGENTS.md"] : []) { add(folder.appending(path: name), for: .claude) }
                 for rule in home.markdownFiles(in: folder.appending(path: ".claude/rules")) { add(rule, for: .claude) }
             }
 
-            let codexFiles = folders(parents, from: codexTops).compactMap { firstWithText(codexProjectNames, in: $0) }
+            // Codex leaves out the rules of a project the user said not to trust.
+            let codexFolders = isUntrusted(project, by: settings) ? [] : folders(parents, from: codexTops)
+            let codexFiles = codexFolders.compactMap { firstWithText(codexProjectNames, in: $0) }
             for rules in codexFiles { add(rules, for: .codex) }
             if tools.contains(.codex), !codexFiles.isEmpty { result.codexReads.append(codexFiles) }
 
-            let readsAgentsFile = !parents.contains { folder in claudeNames.contains { home.exists(folder.appending(path: $0)) } }
             for folder in folders(parents, from: [".git"]) {
                 for name in ["AGENTS.md", "GEMINI.md", ".agents/AGENTS.md", ".agents/GEMINI.md"] { add(folder.appending(path: name), for: .gemini) }
-                for rule in home.markdownFiles(in: folder.appending(path: ".agents/rules")) { add(rule, for: .gemini) }
-                // Claude Code only turns to AGENTS.md when there is no CLAUDE.md in the folder or above it.
-                if readsAgentsFile { add(folder.appending(path: "AGENTS.md"), for: .claude) }
+                for rule in home.markdownFiles(rightIn: folder.appending(path: ".agents/rules")) { add(rule, for: .gemini) }
             }
         }
         result.ruleFiles = files
@@ -157,9 +181,20 @@ nonisolated struct MacScanner {
         names.lazy.map { folder.appending(path: $0) }.first { home.text(of: $0) != nil }
     }
 
-    /// Codex and Antigravity start at the top of the repository, or stay in the folder when there is none.
+    /// What Codex noted about the project itself counts, or else about the repository it is in.
+    private func isUntrusted(_ project: URL, by settings: TOMLText?) -> Bool {
+        let top = folders(home.folders(downTo: project), from: [".git"]).first
+        let levels = (settings?.entries ?? []).filter { $0.key == "trust_level" && $0.table.count == 2 && $0.table[0] == "projects" }
+        let level = [project, top].compactMap(\.self).lazy.compactMap { folder in
+            levels.first { URL(filePath: $0.table[1]).standardizedFileURL.path == folder.path }
+        }.first
+        return level?.string == "untrusted"
+    }
+
+    /// The agents start at the top of the repository, or stay in the folder when there is none. In a
+    /// repository inside another one, that is the inner one.
     private func folders(_ parents: [URL], from markers: [String]) -> ArraySlice<URL> {
-        let top = parents.firstIndex { folder in markers.contains { home.exists(folder.appending(path: $0)) } }
+        let top = parents.lastIndex { folder in markers.contains { home.exists(folder.appending(path: $0)) } }
         return parents[(top ?? parents.count - 1)...]
     }
 
@@ -173,7 +208,7 @@ nonisolated struct MacScanner {
             let tools = tools.filter { result.installs[$0] != nil }
             guard !tools.isEmpty else { return }
             for child in home.children(of: folder) where home.exists(child.appending(path: "SKILL.md")) {
-                let real = child.resolvingSymlinksInPath(), file = child.appending(path: "SKILL.md")
+                let real = home.real(child), file = child.appending(path: "SKILL.md")
                 let isOff = off.contains(file.path) || off.contains(real.appending(path: "SKILL.md").path)
                 let agents = Set(tools).subtracting(isOff ? [.codex] : [])
                 guard !agents.isEmpty else { continue }

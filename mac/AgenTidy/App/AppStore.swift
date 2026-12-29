@@ -23,6 +23,13 @@ final class AppStore {
         didSet { checkInput = CheckInput(files: scanned.ruleFiles, skills: scanned.skills, servers: scanned.servers) }
     }
     private var refreshTask: Task<Void, Never>?
+    /// What was seen of the files since all of them were last looked at.
+    private var seen = SeenFiles()
+    /// What the agents read of the rules and skills on this Mac, as the files are now. Nil until it is counted.
+    private var pieces: [LoadPiece]?
+    /// False from a scan until what it found has been counted.
+    private var hasBaseline = false
+    private var countTask: Task<Void, Never>?
     /// Why the last change could not be made or taken back.
     var changeProblem: ChangeProblem?
     /// Why the last AI check gave no result.
@@ -62,6 +69,10 @@ final class AppStore {
     private(set) var hasRunAICheck = false
     /// How many problems the last AI check added.
     private(set) var newFromAI = 0
+    /// What the last AI check spent on the user's key, in tokens. Nil where that isn't known.
+    private(set) var aiCheckTokens: Int?
+    /// What the agents read when the checkup began.
+    private(set) var baseline: [ContextLoad] = []
 
     // MARK: Library
 
@@ -137,6 +148,39 @@ final class AppStore {
 
     func state(of finding: Finding) -> FindingState { states[finding.id] ?? .open }
 
+    /// What the agents read now. One problem's fix can be left out, to show what that fix does.
+    func loads(without findingID: Finding.ID? = nil) -> [ContextLoad] {
+        guard isDemo else {
+            // Counted from the files as they are. Without a fix is as it was before that fix.
+            let loads = pieces?.loads ?? []
+            guard let findingID, let made = madeEffect(of: findingID) else { return loads }
+            let back = made.changes.map { ContextLoad(tool: $0.tool, scope: $0.scope, tokens: -$0.tokens, isEstimate: $0.isEstimate) }
+            return loads.applying(back).filter { $0.tokens > 0 }
+        }
+        // A sample has no files: as it was at the scan, with every fix made since.
+        return history
+            .filter { !$0.isUndone && (findingID == nil || $0.findingID != findingID) }
+            .compactMap(\.effect)
+            .reduce(baseline) { $0.applying($1.changes) }
+    }
+
+    /// What fixing a problem did to what the agents read, counted once the fix was made. Nil while
+    /// the problem is open, and where nothing that is counted changed.
+    func madeEffect(of findingID: Finding.ID) -> ContextEffect? {
+        guard case .fixed = states[findingID] else { return nil }
+        return history.first { $0.findingID == findingID && !$0.isUndone }?.effect
+    }
+
+    /// The numbers as the user gets them. On this Mac all of them are estimates. In a sample, a key
+    /// stands for a count by the maker of the agent's models.
+    func shown(_ loads: [ContextLoad]) -> [ContextLoad] {
+        loads.map { isDemo && aiProvider == $0.tool.provider ? $0 : $0.estimated }
+    }
+
+    func shown(_ effect: ContextEffect) -> ContextEffect {
+        ContextEffect(changes: shown(effect.changes), gain: effect.gain, note: effect.note)
+    }
+
     func findings(in tab: CheckupTab) -> [Finding] {
         switch tab {
         case .all: visibleFindings
@@ -177,7 +221,11 @@ final class AppStore {
         scanTask?.cancel()
         checkTask?.cancel()
         refreshTask?.cancel()
+        countTask?.cancel()
         scanned = ScanResult()
+        seen = SeenFiles()
+        pieces = nil
+        hasBaseline = false
         aiProblem = nil
         self.scenario = scenario
         stage = .welcome
@@ -195,6 +243,8 @@ final class AppStore {
         isRunningAICheck = false
         hasRunAICheck = false
         newFromAI = 0
+        aiCheckTokens = nil
+        baseline = []
         newFindings = []
         news = []
         answers = nil
@@ -253,6 +303,9 @@ final class AppStore {
         newFindings = known.new(in: findings, isOpen: true)
         known.save(findings)
         updateNews()
+        pieces = nil
+        hasBaseline = false
+        count()
     }
 
     private func scanFiles() async -> ScanResult {
@@ -269,14 +322,21 @@ final class AppStore {
             scanned = result
             // Settled problems stay on the list, and so does what AI found.
             var fresh = result.findings
-            let kept = findings.compactMap { old in
+            let kept = findings.compactMap { old -> Finding? in
                 let new = fresh.firstIndex { $0.id == old.id }.map { fresh.remove(at: $0) }
-                return old.needsAI || state(of: old) != .open ? old : new
+                if old.needsAI || state(of: old) != .open { return old }
+                guard var new else { return nil }
+                // What a fix would do stays on screen until it is worked out again.
+                for (index, option) in new.options.enumerated() {
+                    new.options[index].effect = old.options.first { $0.id == option.id && $0.changes == option.changes }?.effect
+                }
+                return new
             }
             withAnimation(.smooth) { findings = kept + fresh }
             // The user is looking at them, so a reminder would come too late.
             KnownFindings(home: home).save(result.findings)
             if let checkupTab, findings(in: checkupTab).isEmpty { closeReview() }
+            count()
         }
     }
 
@@ -308,6 +368,7 @@ final class AppStore {
             if findings.isEmpty {
                 findings = SampleFindings.all
                 setupItems = SampleSetup.experienced
+                baseline = SampleLoads.experienced
             }
         }
         section = .checkup
@@ -359,9 +420,9 @@ final class AppStore {
             // As they are now. The scan may be a while ago.
             let input = await input.cleaned()
             do throws(ServiceProblem) {
-                let problems = try await ask(provider, about: input)
+                let (problems, tokens) = try await ask(provider, about: input)
                 if Task.isCancelled { return }
-                finishAICheck(with: problems.compactMap { Finding($0, input: input, home: home) })
+                finishAICheck(with: problems.compactMap { Finding($0, input: input, home: home) }, tokens: tokens)
             } catch {
                 if Task.isCancelled { return }
                 withAnimation(.smooth) {
@@ -372,20 +433,21 @@ final class AppStore {
         }
     }
 
-    private func ask(_ provider: APIProvider, about input: CheckInput) async throws(ServiceProblem) -> [CheckAnswer.Problem] {
+    private func ask(_ provider: APIProvider, about input: CheckInput) async throws(ServiceProblem) -> ([CheckAnswer.Problem], tokens: Int?) {
         guard let key = apiKeys[provider] else {
             removeKey(for: provider)
             throw .noKey(provider)
         }
         await refreshGuidance()
+        let service = ProviderService(call: call(to: provider), key: key)
         do throws(ProviderProblem) {
-            return try await ProviderService(call: call(to: provider), key: key).check(input, guidance: guidance.current)
+            return (try await service.check(input, guidance: guidance.current), await service.spending.tokens)
         } catch {
             throw ServiceProblem(error, from: provider)
         }
     }
 
-    private func finishAICheck(with found: [Finding]) {
+    private func finishAICheck(with found: [Finding], tokens: Int?) {
         let own = findings.filter { !$0.needsAI }
         // The scan may have noticed the same thing already.
         let new = found.filter { finding in !own.contains(where: finding.repeats) }
@@ -393,7 +455,12 @@ final class AppStore {
             isRunningAICheck = false
             findings = own + new
             newFromAI = new.count
+            aiCheckTokens = tokens
             hasRunAICheck = true
+        }
+        if let pieces {
+            countTask?.cancel()
+            countTask = Task { await planFixes(from: pieces) }
         }
     }
 
@@ -413,6 +480,7 @@ final class AppStore {
             withAnimation(.smooth) {
                 isRunningAICheck = false
                 newFromAI = hasRunAICheck ? 0 : findings.count(where: \.needsAI)
+                aiCheckTokens = SampleLoads.checkTokens
                 hasRunAICheck = true
             }
         }
@@ -466,29 +534,111 @@ final class AppStore {
     }
 
     /// Makes every fix the user agreed to. One that no longer fits stays on the list, and the others go ahead.
-    func fix(_ choices: [(finding: Finding, option: FixOption)]) {
+    /// The sheet can stay to show how it turned out, unless nothing could be done. What went wrong is then
+    /// for the sheet to say.
+    @discardableResult
+    func fix(_ choices: [(finding: Finding, option: FixOption)], closingSheet: Bool = true) -> ChangeProblem? {
         var problems: [ChangeProblem] = []
         for (finding, option) in choices {
             do { try change(option, for: finding) } catch { problems.append(error) }
         }
-        sheet = nil
-        if let first = problems.first {
-            changeProblem = choices.count == 1 ? first : .someLeft(problems.count, of: choices.count, because: first)
+        let problem = problems.first.map { choices.count == 1 ? $0 : .someLeft(problems.count, of: choices.count, because: $0) }
+        let staysOpen = !closingSheet && problems.count < choices.count
+        if !staysOpen {
+            sheet = nil
+            if let problem { changeProblem = problem }
         }
         if checkupTab != nil { selectNextOpenFinding() }
+        return staysOpen ? problem : nil
     }
 
     /// Changes the files on this Mac, or only the picture of them in a sample.
     private func change(_ option: FixOption, for finding: Finding) throws(ChangeProblem) {
         let title = "Fixed “\(finding.title)”"
         if isDemo {
-            record(title, files: option.changes.map(\.path), action: .finding(finding.id))
+            record(title, files: option.changes.map(\.path), action: .finding(finding.id), effect: option.effect)
         } else {
-            let change = try changer.apply(option.changes.compactMap(\.action), title: title, findingID: finding.id)
-            history.insert(HistoryEntry(change, home: home), at: 0)
-            refresh()
+            try make(option.changes.compactMap(\.action), title: title, findingID: finding.id, planned: option.effect)
         }
         withAnimation(.smooth) { states[finding.id] = .fixed(optionID: option.id) }
+    }
+
+    /// Changes the files, and notes what that did to what the agents read.
+    private func make(_ actions: [FileAction], title: String, findingID: String, planned: ContextEffect? = nil) throws(ChangeProblem) {
+        var change = try changer.apply(actions, title: title, findingID: findingID)
+        // Counted again from the files, to stand next to what was planned.
+        change.effect = recount(at: actions.map(\.url)).flatMap { ContextEffect(of: actions, from: $0.before, to: $0.now, in: [counted]) }
+        change.planned = planned
+        if change.effect != nil || planned != nil { changer.note(change) }
+        history.insert(HistoryEntry(change, home: home), at: 0)
+        refresh()
+    }
+
+    // MARK: What the agents read
+
+    /// This Mac's home folder, with what was seen of its files before.
+    private var counted: HomeFolder {
+        var home = home
+        home.seen = seen
+        return home
+    }
+
+    /// Counts what the agents read, then what every open fix would do to that. Called when all the
+    /// files have just been looked at again, so nothing that was seen of them before is used.
+    private func count() {
+        countTask?.cancel()
+        seen = SeenFiles()
+        let home = counted, scan = scanned
+        countTask = Task {
+            let pieces = await Task.detached { LoadCounter(home: home, scan: MacScanner(home: home).rulesAndSkills(like: scan)).pieces() }.value
+            if Task.isCancelled { return }
+            self.pieces = pieces
+            if !hasBaseline {
+                baseline = pieces.loads
+                hasBaseline = true
+            }
+            await planFixes(from: pieces)
+        }
+    }
+
+    /// Works out what each fix that is still open would do to what the agents read.
+    private func planFixes(from pieces: [LoadPiece]) async {
+        let home = counted, scan = scanned
+        let open = findings.filter { state(of: $0) == .open }.flatMap { finding in finding.options.map { (finding: finding.id, option: $0) } }
+        let effects = await Task.detached {
+            let counter = LoadCounter(home: home, scan: MacScanner(home: home).rulesAndSkills(like: scan))
+            return open.map { counter.effect(of: $0.option.changes.compactMap(\.action), on: pieces) }
+        }.value
+        if Task.isCancelled { return }
+        for (planned, effect) in zip(open, effects) {
+            guard let finding = findings.firstIndex(where: { $0.id == planned.finding }),
+                  let option = findings[finding].options.firstIndex(where: { $0.id == planned.option.id && $0.changes == planned.option.changes })
+            else { continue }
+            findings[finding].options[option].effect = effect
+        }
+    }
+
+    /// Counts again once files have changed at these places, looking at nothing else anew. Returns what
+    /// the agents read before and what they read now. Nil when it hadn't been counted before.
+    private func recount(at urls: [URL]) -> (before: [LoadPiece], now: [LoadPiece])? {
+        // What is being worked out right now is about the files as they were.
+        countTask?.cancel()
+        let home = counted.forgetting(urls)
+        seen = home.seen ?? seen
+        guard let before = pieces else { return nil }
+        let now = LoadCounter(home: home, scan: MacScanner(home: home).rulesAndSkills(like: scanned)).pieces()
+        pieces = now
+        return (before, now)
+    }
+
+    /// What several fixes would do, made one after the other: each one's share, and all of them
+    /// together. One can change what another does, so they are counted in that order and not added up.
+    func effects(of options: [FixOption]) async -> (each: [ContextEffect?], joint: ContextEffect?) {
+        guard !isDemo, let pieces else { return (options.map(\.effect), .joining(options.compactMap(\.effect))) }
+        let home = counted, scan = scanned, changes = options.map { $0.changes.compactMap(\.action) }
+        return await Task.detached {
+            LoadCounter(home: home, scan: MacScanner(home: home).rulesAndSkills(like: scan)).effects(of: changes, on: pieces)
+        }.value
     }
 
     func skip(_ finding: Finding) {
@@ -612,9 +762,7 @@ final class AppStore {
 
     private func writeFirstRules(_ text: String, for tools: Set<AITool>) {
         do throws(ChangeProblem) {
-            let change = try changer.apply(personalRules.actions(writing: text, for: tools), title: "Wrote your first rules", findingID: SavedChange.firstSetup)
-            history.insert(HistoryEntry(change, home: home), at: 0)
-            refresh()
+            try make(personalRules.actions(writing: text, for: tools), title: "Wrote your first rules", findingID: SavedChange.firstSetup)
             section = .checkup
             Task {
                 // The results page would say there is nothing here.
@@ -691,11 +839,7 @@ final class AppStore {
             record(title, files: ["\(chosen.count) items"], action: .restore)
         } else {
             let actions = try plan.actions(for: chosen, keys: keys, home: home)
-            if !actions.isEmpty {
-                let change = try changer.apply(actions, title: title, findingID: SavedChange.restore)
-                history.insert(HistoryEntry(change, home: home), at: 0)
-                refresh()
-            }
+            if !actions.isEmpty { try make(actions, title: title, findingID: SavedChange.restore) }
         }
         let programs = MacScanner(home: home.url).programs
         return plan.todos(after: chosen, keys: keys) { !isDemo && programs.isMissing($0) == true }
@@ -714,6 +858,7 @@ final class AppStore {
         if case .files(let change) = entry.action {
             do throws(ChangeProblem) {
                 let undone = try changer.undo(change)
+                _ = recount(at: change.steps.map(\.url))
                 withAnimation(.smooth) {
                     history[index] = HistoryEntry(undone, home: home)
                     states[change.findingID] = .open
@@ -740,8 +885,8 @@ final class AppStore {
         }
     }
 
-    private func record(_ title: String, files: [String], action: HistoryEntry.Action) {
-        history.insert(HistoryEntry(date: .now, title: title, files: files, action: action), at: 0)
+    private func record(_ title: String, files: [String], action: HistoryEntry.Action, effect: ContextEffect? = nil) {
+        history.insert(HistoryEntry(date: .now, title: title, files: files, action: action, effect: effect, planned: effect.map(shown)), at: 0)
     }
 
     private func pause(_ seconds: Double) async {

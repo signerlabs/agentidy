@@ -35,7 +35,7 @@ public sealed partial class SetupChecker(HomeFolder home, ProgramFinder programs
     };
 
     /// <summary>The top of the repository a folder is in. Negative when there is none.</summary>
-    private int Top(IReadOnlyList<string> parents) => parents.IndexOf(folder => home.Exists(Paths.Join(folder, ".git")));
+    private int Top(IReadOnlyList<string> parents) => parents.ToList().FindLastIndex(folder => home.Exists(Paths.Join(folder, ".git")));
 
     private bool IsIgnored(IEnumerable<string> folders, string name) => folders.Any(folder => home.Text(Paths.Join(folder, ".gitignore"))?.Contains(name) == true);
 }

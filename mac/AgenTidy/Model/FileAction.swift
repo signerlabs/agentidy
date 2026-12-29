@@ -12,4 +12,11 @@ nonisolated enum FileAction: Equatable, Sendable {
     case removeLink(URL, to: String)
     /// Moves a file or a folder into the history, where Undo finds it again.
     case setAside(URL)
+
+    /// The file, folder or link it is about.
+    var url: URL {
+        switch self {
+        case .edit(let url, _), .create(let url, _), .createFile(let url, _, _), .replaceFile(let url, _), .addLink(let url, _), .removeLink(let url, _), .setAside(let url): url
+        }
+    }
 }

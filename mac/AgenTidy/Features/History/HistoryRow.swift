@@ -33,6 +33,38 @@ struct HistoryRow: View {
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                     .truncationMode(.middle)
+                // What the change did to what the agents read, counted from the files as they are now.
+                if !entry.isUndone, let effect = entry.effect.map(store.shown) {
+                    VStack(alignment: .leading, spacing: 5) {
+                        if let gain = effect.gain {
+                            Label {
+                                Text(gain)
+                                    .foregroundStyle(.primary.opacity(0.85))
+                            } icon: {
+                                Image(systemName: "checkmark.circle.fill")
+                                    .foregroundStyle(.tint)
+                            }
+                        }
+                        ForEach(effect.noticeable) { change in
+                            HStack(spacing: 6) {
+                                ToolBadge(tool: change.tool, size: 16)
+                                Text(change.scope.title)
+                                Text(change.signedText)
+                                    .monospacedDigit()
+                                    .foregroundStyle(.primary.opacity(0.85))
+                                // Only worth a mention when the count came out differently.
+                                if let planned = entry.planned?.changes.first(where: { $0.id == change.id }), planned != change {
+                                    Text("planned \(planned.signedText)")
+                                        .monospacedDigit()
+                                }
+                            }
+                        }
+                        Text(summary(of: effect))
+                    }
+                    .font(.detail)
+                    .foregroundStyle(.secondary)
+                    .padding(.top, 5)
+                }
             }
             .padding(.top, 1)
             .padding(.bottom, 30)
@@ -53,5 +85,10 @@ struct HistoryRow: View {
             }
             .frame(width: 80, height: 38, alignment: .trailing)
         }
+    }
+
+    /// What the numbers under a change are, or why there are none.
+    private func summary(of effect: ContextEffect) -> String {
+        effect.sameSize ?? (effect == entry.planned ? "In tokens, after the change. Same as planned." : "In tokens, after the change.")
     }
 }

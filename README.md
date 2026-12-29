@@ -23,6 +23,7 @@ Agents can already read rules, call skills and connect to outside services. Keep
 | **Scan** | Finds which agents are installed and where each one keeps its rules, skills, MCP servers and plugins. |
 | **Checkup** | Shows what is misplaced, duplicated, conflicting, broken or outdated. Each finding shows the file, the original text and the reason. |
 | **Fixes** | Shows the exact change first, makes it in the real files once you agree, and can undo it. |
+| **Before and after** | Shows how much more or less your agents read with a fix, in tokens, and counts again once it is made. |
 | **First setup** | Nothing to check yet? Answer a few questions and get a first set of rules. No configuration files to learn. |
 | **Backup** | Keeps your rules, skills, MCP servers and list of plugins in your account, and puts them on your next computer, Mac or PC. |
 | **Reminders** | Optional. Once a day, tells you when something new is broken or a vendor changed its advice. |
@@ -46,13 +47,22 @@ Your computer finds these on its own, without a language model:
 
 Whether a rule is unclear, outdated or contradicts another one needs a language model. That is the AI check, and it only runs when you start it.
 
+### What a fix does to what your agents read
+
+Rules and skills take up room in every conversation. With each fix, AgenTidy shows what an agent reads before and after it: with every request, only in one project, or only when it is used. Once the fix is made, it counts again from the changed files and tells you if that came out differently. **History** keeps the result of each change, and shows all of them together.
+
+- **These are estimates.** They are worked out on your computer from your rule files and skills, and nothing is sent for them. An estimate is usually within 10% of the maker's own count. That was measured with the models behind Codex and Gemini. For Claude it hasn't been measured yet, and the app says so.
+- **Not counted:** MCP servers, plugins, what an agent has noted for itself, and its own instructions.
+- **More can be right.** When an agent starts reading a rule file it used to skip, the number goes up. The app then says what the agent reads now and didn't before.
+- **No promise about money or quality.** Much of what is read again and again is cached and costs less, and fewer tokens don't make an agent better at its work. AgenTidy gives no number for either.
+
 ## The AI check
 
 It runs on your own API key, from Anthropic, OpenAI or Google. You don't need an account with us.
 
 - **Where your key is:** in the Keychain on a Mac, in Credential Manager on Windows. It is only sent to the provider it belongs to.
 - **What leaves your computer:** what you choose to check, sent straight to that provider and never through our server. Of a skill, the AI check sends the description. Of an MCP server, it sends the name and the command.
-- **What it costs:** your provider bills you for what you use. That is a few cents for a small setup and a dollar or more for a large one.
+- **What it costs:** your provider bills you for what you use. That is a few cents for a small setup and a dollar or more for a large one. After a check, AgenTidy shows how many tokens it used, as the provider counted them.
 
 A check asks more than one question. A large setup is split by what an agent reads together, each part is checked on its own, and what was found is reviewed once more before you see it. It therefore uses more tokens than the files alone.
 
@@ -103,7 +113,7 @@ You need macOS 15 or later. Download the app from [agentidy.app](https://agentid
 
 1. Open the app. To build it instead, open `mac/AgenTidy.xcodeproj` and run the `AgenTidy` scheme.
 2. Scan your own Mac. Scanning only reads files, and nothing leaves your computer until you start an AI check or a backup.
-3. Press **Auto-Fix** to see what would change, from the scan and from the AI check together. Untick what you want to keep, pick another option where there is one, then press **Fix**. You can also go through the findings one by one. AgenTidy edits the real files and keeps what it needs to undo the change in `~/Library/Application Support/AgenTidy/History`. Undo it from **History**. If the lines to change are different since the scan, AgenTidy leaves them alone and asks you to scan again.
+3. Press **Auto-Fix** to see what would change, from the scan and from the AI check together. Untick what you want to keep and pick another option where there is one. The chart at the top follows. Then press **Fix**. You can also go through the findings one by one. AgenTidy edits the real files and keeps what it needs to undo the change in `~/Library/Application Support/AgenTidy/History`. Undo it from **History**. If the lines to change are different since the scan, AgenTidy leaves them alone and asks you to scan again.
 4. When you run the app from Xcode, use **Demo** in the menu bar to switch to sample data, with four starting points: someone with a lot set up, someone new to agents, an existing user on a new Mac, and someone with no agents installed. **This Mac** in the same menu takes you back. Release builds leave this menu out.
 
 Every file, finding and catalog item in the sample data is invented. With sample data, sign-in accepts any email and any code, and nothing you type is saved or sent. Please don't enter a real API key there.
@@ -141,9 +151,11 @@ dotnet test --project tests/AgenTidy.Core.Tests
 | `-atProvider <address>` | Sends AI checks there instead of to Anthropic, OpenAI or Google. |
 | `-atUpdateFeed <address>` | Windows only. Looks for updates there. |
 
-The others work in both apps. The tests in `mac/AgenTidyTests` and `windows/tests` cover the scan, the checks, changing and undoing files, the removal of keys, backing up and restoring, and the answers of an AI. `StoryTests` follows four people from beginning to end. None of them looks at your real home folder. `mac/AgenTidyUITests` clicks through the app with sample data.
+The others work in both apps. The tests in `mac/AgenTidyTests` and `windows/tests` cover the scan, the checks, what agents read and how it is counted, changing and undoing files, the removal of keys, backing up and restoring, and the answers of an AI. `StoryTests` follows four people from beginning to end. None of them looks at your real home folder. `mac/AgenTidyUITests` clicks through the app with sample data.
 
 What vendors currently advise comes from the server and is also in `mac/AgenTidy/Resources/Guidance.json`, for people who never sign in.
+
+What an agent reads is worked out in `LoadCounter`, from what each vendor documents, and turned into tokens in `TokenEstimate`. Both say what they are based on, where they fall short and when that was checked.
 
 `mac/scripts/release.sh` builds a signed and notarized DMG and the update feed for it. It needs a paid Apple developer account and a key to sign updates with. What to set is explained at the top of the file. A copy built this way reads its updates from the address in `mac/AgenTidy/Info.plist`. Start it with `-SUFeedURL <address>` to read another feed.
 

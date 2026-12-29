@@ -31,6 +31,19 @@ public sealed class PCScanner(HomeFolder home, IVariables variables, IMachine? m
         return result;
     }
 
+    /// <summary>
+    /// Only the rules and skills, for the agents and projects an earlier scan found. That is all it
+    /// takes to tell what the agents read.
+    /// </summary>
+    public ScanResult RulesAndSkills(ScanResult like)
+    {
+        var result = new ScanResult { Installs = new(like.Installs), Projects = like.Projects };
+        var codex = home.Toml(home[".codex/config.toml"]);
+        AddRules(result, codex);
+        AddSkills(result, codex);
+        return result;
+    }
+
     // MARK: Rules
 
     private void AddRules(ScanResult result, TomlText? settings)
@@ -43,13 +56,20 @@ public sealed class PCScanner(HomeFolder home, IVariables variables, IMachine? m
         void Add(string url, AITool tool)
         {
             if (!tools.Contains(tool)) return;
-            var real = Links.Resolve(url);
-            if (positions.TryGetValue(real, out var position)) files[position] = files[position] with { Agents = files[position].Agents.With([tool]) };
+            var real = home.Real(url);
+            if (positions.TryGetValue(real, out var position))
+            {
+                if (files[position].Agents.Contains(tool)) return;
+                files[position] = files[position] with { Agents = files[position].Agents.With([tool]) };
+            }
             else if (home.Text(real) is { } content)
             {
                 positions[real] = files.Count;
                 files.Add(new(home.ShortPath(url), real, [tool], content));
             }
+            else return;
+            if (!result.RulePlaces.TryGetValue(tool, out var places)) result.RulePlaces[tool] = places = [];
+            places.Add(url);
         }
 
         Add(home[".claude/CLAUDE.md"], AITool.Claude);
@@ -57,32 +77,40 @@ public sealed class PCScanner(HomeFolder home, IVariables variables, IMachine? m
         string[] codexNames = ["AGENTS.override.md", "AGENTS.md"];
         if (FirstWithText(codexNames, home[".codex"]) is { } personal) Add(personal, AITool.Codex);
         foreach (var name in new[] { "AGENTS.md", "GEMINI.md", "config/AGENTS.md", "config/GEMINI.md" }) Add(home[".gemini/" + name], AITool.Gemini);
-        foreach (var rule in home.MarkdownFiles(home[".gemini/config/rules"])) Add(rule, AITool.Gemini);
+        foreach (var rule in home.MarkdownFilesRightIn(home[".gemini/config/rules"])) Add(rule, AITool.Gemini);
 
         // Codex can be told to look for other names too, and to start at something else than a repository.
         string[] projectNames = [.. codexNames, .. settings?.Find("project_doc_fallback_filenames")?.Texts ?? []];
         var tops = settings?.Find("project_root_markers")?.Texts ?? [".git"];
         string[] claudeNames = ["CLAUDE.md", ".claude/CLAUDE.md", "CLAUDE.local.md"];
+        var claudeReads = new ClaudeSettings(home, machine, []).InstructionFiles;
         foreach (var project in result.Projects)
         {
             var parents = home.Folders(project);
+            // Claude Code only turns to AGENTS.md when there is no CLAUDE.md in the folder or above it, unless a setting says otherwise.
+            var readsAgentsFile = claudeReads switch
+            {
+                "claude-md-and-agents-md" => true,
+                "claude-md" or "managed-only" => false,
+                _ => !parents.Any(folder => claudeNames.Any(name => home.Exists(Paths.Join(folder, name))))
+            };
+            string[] names = readsAgentsFile ? [.. claudeNames, "AGENTS.md", ".claude/AGENTS.md"] : claudeNames;
             foreach (var folder in parents)
             {
-                foreach (var name in claudeNames) Add(Paths.Join(folder, name), AITool.Claude);
+                foreach (var name in names) Add(Paths.Join(folder, name), AITool.Claude);
                 foreach (var rule in home.MarkdownFiles(Paths.Join(folder, ".claude/rules"))) Add(rule, AITool.Claude);
             }
 
-            List<string> codexFiles = [.. FoldersFrom(parents, tops).Select(folder => FirstWithText(projectNames, folder)).OfType<string>()];
+            // Codex leaves out the rules of a project the user said not to trust.
+            var codexFolders = IsUntrusted(project, settings) ? [] : FoldersFrom(parents, tops);
+            List<string> codexFiles = [.. codexFolders.Select(folder => FirstWithText(projectNames, folder)).OfType<string>()];
             foreach (var rules in codexFiles) Add(rules, AITool.Codex);
             if (tools.Contains(AITool.Codex) && codexFiles.Count > 0) result.CodexReads.Add(codexFiles);
 
-            var readsAgentsFile = !parents.Any(folder => claudeNames.Any(name => home.Exists(Paths.Join(folder, name))));
             foreach (var folder in FoldersFrom(parents, [".git"]))
             {
                 foreach (var name in new[] { "AGENTS.md", "GEMINI.md", ".agents/AGENTS.md", ".agents/GEMINI.md" }) Add(Paths.Join(folder, name), AITool.Gemini);
-                foreach (var rule in home.MarkdownFiles(Paths.Join(folder, ".agents/rules"))) Add(rule, AITool.Gemini);
-                // Claude Code only turns to AGENTS.md when there is no CLAUDE.md in the folder or above it.
-                if (readsAgentsFile) Add(Paths.Join(folder, "AGENTS.md"), AITool.Claude);
+                foreach (var rule in home.MarkdownFilesRightIn(Paths.Join(folder, ".agents/rules"))) Add(rule, AITool.Gemini);
             }
         }
         result.RuleFiles = files;
@@ -91,10 +119,21 @@ public sealed class PCScanner(HomeFolder home, IVariables variables, IMachine? m
     /// <summary>Codex takes the first of these that has anything in it.</summary>
     private string? FirstWithText(IEnumerable<string> names, string folder) => names.Select(name => Paths.Join(folder, name)).FirstOrDefault(file => home.Text(file) is not null);
 
-    /// <summary>Codex and Antigravity start at the top of the repository, or stay in the folder when there is none.</summary>
+    /// <summary>What Codex noted about the project itself counts, or else about the repository it is in.</summary>
+    private bool IsUntrusted(string project, TomlText? settings)
+    {
+        string? Level(string folder) => settings?.Entries.FirstOrDefault(entry =>
+            entry.Key == "trust_level" && entry.Table is ["projects", var key] && HomeFolder.FromKey(key) is { } noted && Paths.Same(noted, folder))?.Text;
+        return (Level(project) ?? Level(FoldersFrom(home.Folders(project), [".git"]).First())) == "untrusted";
+    }
+
+    /// <summary>
+    /// The agents start at the top of the repository, or stay in the folder when there is none. In a
+    /// repository inside another one, that is the inner one.
+    /// </summary>
     private IEnumerable<string> FoldersFrom(IReadOnlyList<string> parents, IReadOnlyList<string> markers)
     {
-        var top = parents.IndexOf(folder => markers.Any(marker => home.Exists(Paths.Join(folder, marker))));
+        var top = parents.ToList().FindLastIndex(folder => markers.Any(marker => home.Exists(Paths.Join(folder, marker))));
         return parents.Skip(top < 0 ? parents.Count - 1 : top);
     }
 
@@ -114,7 +153,7 @@ public sealed class PCScanner(HomeFolder home, IVariables variables, IMachine? m
             {
                 var file = Paths.Join(child, "SKILL.md");
                 if (!home.Exists(file)) continue;
-                var real = Links.Resolve(child);
+                var real = home.Real(child);
                 var agents = off.Contains(file) || off.Contains(Paths.Join(real, "SKILL.md")) ? tools.Without([AITool.Codex]) : tools;
                 if (agents.IsEmpty) continue;
                 if (positions.TryGetValue(real, out var position))

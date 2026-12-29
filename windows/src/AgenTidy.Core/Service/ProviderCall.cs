@@ -100,6 +100,21 @@ public sealed partial class ProviderCall(APIProvider provider, Uri? server = nul
         return string.IsNullOrEmpty(text) ? throw new ProviderException(new ProviderProblem.NoAnswer()) : text;
     }
 
+    /// <summary>
+    /// How many tokens an answer used, as the provider counts them: what was sent and what was written,
+    /// thinking included. An error brings no answer, so nothing was used. Null when an answer doesn't say.
+    /// </summary>
+    public int? Tokens(byte[] data, int status)
+    {
+        var body = Json.Table(data) ?? [];
+        if (status is < 200 or >= 300 || body.Table("error") is not null) return 0;
+        if (body.Table("usage") is not { } usage) return null;
+        // Claude gives no sum. What goes through its cache isn't part of the input.
+        return (int?)(provider == APIProvider.Claude
+            ? usage.Number("input_tokens") + usage.Number("output_tokens") + (usage.Number("cache_creation_input_tokens") ?? 0) + (usage.Number("cache_read_input_tokens") ?? 0)
+            : usage.Number("total_tokens"));
+    }
+
     private static IEnumerable<JsonTable> Steps(JsonList? list, string type) => (list ?? []).OfType<JsonTable>().Where(step => step.Text("type") == type);
 
     private static string? TextIn(JsonList? content, string type)

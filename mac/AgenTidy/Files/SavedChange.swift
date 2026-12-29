@@ -29,6 +29,10 @@ nonisolated struct SavedChange: Codable, Equatable, Identifiable, Sendable {
     /// Folders that had to be made for this, topmost first. Records from before this was noted have none.
     var newFolders: [URL]?
     var isUndone = false
+    /// What the change did to what the agents read, counted once it was made. Nil where that isn't known.
+    var effect: ContextEffect?
+    /// The same as it was worked out before the change, and shown to the user.
+    var planned: ContextEffect?
 
     static let firstSetup = "first-setup"
     static let restore = "restore"

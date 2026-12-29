@@ -24,7 +24,14 @@ enum SampleFindings {
                     +command = "npx"
                     +args = ["-y", "@notionhq/notion-mcp-server"]
                     """))
-                ])
+                ], effect: ContextEffect(
+                    changes: [
+                        ContextLoad(tool: .codex, scope: .always, tokens: 188),
+                        ContextLoad(tool: .codex, scope: .whenUsed, tokens: 1_480)
+                    ],
+                    gain: "Codex can start Notion.",
+                    note: "Codex keeps the names of Notion’s tools in every request. It looks up the rest when it needs them."
+                ))
             ]
         ),
         Finding(
@@ -48,7 +55,10 @@ enum SampleFindings {
                      # Newsletter
                      Thank the writer first, then explain the edit.
                     """))
-                ])
+                ], effect: ContextEffect(
+                    changes: [ContextLoad(tool: .claude, scope: .project("newsletter"), tokens: 842)],
+                    gain: "Claude Code starts reading AGENTS.md."
+                ))
             ]
         ),
         Finding(
@@ -71,7 +81,14 @@ enum SampleFindings {
                     +~/.gemini/config/skills/weekly-report
                     +~/.gemini/config/skills/meeting-notes
                     """))
-                ])
+                ], effect: ContextEffect(
+                    changes: [
+                        ContextLoad(tool: .gemini, scope: .always, tokens: 96),
+                        ContextLoad(tool: .gemini, scope: .whenUsed, tokens: 1_874)
+                    ],
+                    gain: "Gemini finds weekly-report and meeting-notes.",
+                    note: "Gemini reads the name and description of each skill with every request, and the rest when it uses the skill."
+                ))
             ]
         ),
         Finding(
@@ -93,13 +110,19 @@ enum SampleFindings {
                     -Write in Spanish unless I ask for English.
                     +Write everything we publish in English.
                     """))
-                ]),
+                ], effect: ContextEffect(
+                    changes: [ContextLoad(tool: .codex, scope: .always, tokens: -2)],
+                    note: "About the same size. This one settles which rule your agents follow."
+                )),
                 FixOption(id: "spanish", title: "Write in Spanish unless I ask", changes: [
                     FileChange(path: "~/.claude/CLAUDE.md", lines: DiffLine.parse("""
                     -Write everything we publish in English.
                     +Write in Spanish unless I ask for English.
                     """))
-                ]),
+                ], effect: ContextEffect(
+                    changes: [ContextLoad(tool: .claude, scope: .always, tokens: 2)],
+                    note: "About the same size. This one settles which rule your agents follow."
+                )),
                 FixOption(id: "both", title: "Chat in Spanish, publish in English", changes: [
                     FileChange(path: "~/.claude/CLAUDE.md", lines: DiffLine.parse("""
                     -Write everything we publish in English.
@@ -109,7 +132,13 @@ enum SampleFindings {
                     -Write in Spanish unless I ask for English.
                     +Talk to me in Spanish. Write everything we publish in English.
                     """))
-                ])
+                ], effect: ContextEffect(
+                    changes: [
+                        ContextLoad(tool: .claude, scope: .always, tokens: 7),
+                        ContextLoad(tool: .codex, scope: .always, tokens: 5)
+                    ],
+                    note: "About the same size. This one settles which rule your agents follow."
+                ))
             ]
         ),
         Finding(
@@ -131,12 +160,20 @@ enum SampleFindings {
                     -publish-post
                     +publish-newsletter
                     """))
-                ]),
+                ], effect: ContextEffect(
+                    changes: [
+                        ContextLoad(tool: .claude, scope: .project("newsletter"), tokens: 41),
+                        ContextLoad(tool: .claude, scope: .whenUsed, tokens: 386)
+                    ],
+                    gain: "Claude Code can use the newsletter’s own publish skill."
+                )),
                 FixOption(id: "remove", title: "Remove the newsletter one", changes: [
                     FileChange(path: "~/Projects/newsletter/.claude/skills/", lines: DiffLine.parse("""
                     -publish-post
                     """))
-                ])
+                ], effect: ContextEffect(
+                    note: "Claude Code never read this copy, so nothing it reads changes size."
+                ))
             ]
         ),
         Finding(
@@ -162,7 +199,9 @@ enum SampleFindings {
                     FileChange(path: "~/.zshenv", lines: DiffLine.parse("""
                     +export NOTION_TOKEN="ntn_••••••••••••"
                     """))
-                ])
+                ], effect: ContextEffect(
+                    note: "Agents don’t read what is in these two files, so nothing they read changes size."
+                ))
             ]
         ),
         Finding(
@@ -183,7 +222,10 @@ enum SampleFindings {
                     -Follow the tone in @docs/style.md
                     +Follow the tone in @docs/writing-style.md
                     """))
-                ])
+                ], effect: ContextEffect(
+                    changes: [ContextLoad(tool: .claude, scope: .project("newsletter"), tokens: 512)],
+                    gain: "Claude Code starts reading docs/writing-style.md."
+                ))
             ]
         ),
         Finding(
@@ -214,7 +256,13 @@ enum SampleFindings {
                     +1. Check every product photo…
                     +   (184 more lines)
                     """))
-                ])
+                ], effect: ContextEffect(
+                    changes: [
+                        ContextLoad(tool: .claude, scope: .always, tokens: -2_310),
+                        ContextLoad(tool: .claude, scope: .whenUsed, tokens: 2_352)
+                    ],
+                    note: "The skill’s name and description stay in every request. The checklist is read only when you launch the shop."
+                ))
             ]
         ),
         Finding(
@@ -235,7 +283,9 @@ enum SampleFindings {
                      Ask me before you publish anything.
                     -Stop after every file you edit and wait for me to say OK.
                     """))
-                ])
+                ], effect: ContextEffect(
+                    changes: [ContextLoad(tool: .claude, scope: .always, tokens: -17)]
+                ))
             ]
         )
     ]

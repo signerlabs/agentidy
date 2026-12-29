@@ -55,6 +55,12 @@ public sealed partial class FindingDetail : LiveView
     private Finding Current => Store.SelectedFinding is { } selected && selected.Id == id ? selected : finding;
     private bool IsOpen => Store.StateOf(finding).IsOpen;
 
+    /// Skipping leaves the files as they were, so only a fix that was made has numbers of its own.
+    private bool IsFixed => Store.StateOf(finding) is FindingState.Fixed;
+
+    /// What a fix did counts once it is made, and what it would do until then.
+    private ContextEffect? Effect => IsFixed ? Store.MadeEffect(id) : ChosenOption?.Effect;
+
     private FixOption? ChosenOption => finding.NeedsDecision
         ? FixOption.Joining([.. finding.Options.Where(option => chosen.Contains(option.Id))])
         : finding.Options.FirstOrDefault();
@@ -73,7 +79,8 @@ public sealed partial class FindingDetail : LiveView
         Section("Now", [.. finding.Evidence.Select(evidence => new EvidenceRow(evidence))]),
         Section(finding.AllowsSeveral ? "Choose any" : finding.NeedsDecision ? "Choose one" : "Fix",
             finding.NeedsDecision ? Part(() => IsOpen, Options) : null,
-            Part(() => (IsOpen, Option: Key(finding.Options.Where(option => chosen.Contains(option.Id)), option => option.Id)), _ => Changes()))
+            Part(() => (IsOpen, Option: Key(finding.Options.Where(option => chosen.Contains(option.Id)), option => option.Id)), _ => Changes())),
+        Part(() => (Effect, IsFixed, Lines: Effect is { } effect ? LoadChart.Key(Lines(effect)) : ""), key => key.Effect is { } effect ? After(effect) : null)
     );
 
     private StackPanel Options(bool isOpen) => Ui.Column(10, [.. finding.Options.Select(option =>
@@ -85,6 +92,36 @@ public sealed partial class FindingDetail : LiveView
 
     private StackPanel? Changes() => ChosenOption is not { } option ? null : Ui.Column(10,
         [IsOpen && option.Input is { } input ? new FixInputField(input, typed, Type) : null, .. option.Changes.Select(change => new DiffView(change))]);
+
+    private StackPanel After(ContextEffect effect)
+    {
+        var lines = Lines(effect);
+        return Section("After", Ui.Card(Ui.Column(14,
+            effect.Gain is { } gain ? Ui.Ticked(gain, weight: Ui.Medium) : null,
+            lines.Count == 0 ? null : new LoadChart(null, lines, IsFixed ? "Now" : "After"),
+            (effect.Note ?? effect.SameSize) is { } note ? Ui.Text(note).Spaced(21) : null,
+            Ui.Text(Caption(lines), Fonts.Detail, Palette.Secondary)
+        ), padding: new Thickness(Metrics.Medium)));
+    }
+
+    /// What the agents read without this fix, and with it.
+    private IReadOnlyList<LoadChange> Lines(ContextEffect effect)
+    {
+        var before = Store.Loads(without: id);
+        return LoadChange.Lines(Store.Shown(before), Store.Shown(before.Applying(effect.Changes)));
+    }
+
+    /// Where the numbers come from, and when the agents notice the change.
+    private string Caption(IReadOnlyList<LoadChange> lines)
+    {
+        List<string> parts = [];
+        if (lines.Count > 0)
+        {
+            parts.Add(LoadChart.Basis(lines));
+            if (IsFixed) parts.Add("These are the numbers after the fix.");
+        }
+        return string.Join(' ', [.. parts, "New conversations pick this up."]);
+    }
 
     private static StackPanel Section(string title, params UIElement?[] content) =>
         Ui.Column(10, [Ui.Heading(title, 18, weight: Ui.SemiBold), .. content]);

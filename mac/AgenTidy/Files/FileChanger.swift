@@ -156,6 +156,11 @@ nonisolated struct FileChanger: Sendable {
             .sorted { $0.date > $1.date }
     }
 
+    /// Keeps what was found out about a change after it was made. The files it changed stay as they are.
+    func note(_ change: SavedChange) {
+        try? save(change, originals: [:])
+    }
+
     private func folder(of id: UUID) -> URL { folder.appending(path: id.uuidString) }
 
     /// Rule files are private, and may hold keys, so only this user can open the copies.

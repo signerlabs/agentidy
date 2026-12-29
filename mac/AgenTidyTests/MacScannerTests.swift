@@ -55,6 +55,56 @@ struct MacScannerTests {
         #expect(codex == ["~/Work/repo/AGENTS.md", "~/Work/repo/app/AGENTS.md", "~/Work/repo/web/AGENTS.override.md"])
     }
 
+    @Test func startsAtTheInnerRepository() throws {
+        try home.write("outer", to: "Work/AGENTS.md")
+        try home.write("inner", to: "Work/repo/AGENTS.md")
+        try home.write("app", to: "Work/repo/app/AGENTS.md")
+        try home.write("x", to: "Work/.git/HEAD")
+        try home.write("x", to: "Work/repo/.git/HEAD")
+        try home.useProjects(claude: [], codex: ["Work/repo/app"])
+        // Claude Code goes on above the repository.
+        #expect(agents() == ["~/Work/AGENTS.md": [.claude], "~/Work/repo/AGENTS.md": [.claude, .codex], "~/Work/repo/app/AGENTS.md": [.claude, .codex]])
+    }
+
+    @Test func claudeReadsAgentsFilesAsItsSettingSays() throws {
+        try home.write("claude", to: "shop/CLAUDE.md")
+        try home.write("agents", to: "shop/AGENTS.md")
+        try home.write("hidden", to: "notes/.claude/AGENTS.md")
+        try home.useProjects(claude: ["shop", "notes"], codex: [])
+        func claude() -> [String] { agents().filter { $0.value.contains(.claude) }.keys.sorted() }
+        func choose(_ files: String) throws {
+            try home.write(#"{"pluginConfigs":{"cc-plugin-agents-md@builtin":{"options":{"instructionFiles":"\#(files)"}}}}"#, to: ".claude/settings.json")
+        }
+        #expect(claude() == ["~/notes/.claude/AGENTS.md", "~/shop/CLAUDE.md"])
+        try choose("claude-md-and-agents-md")
+        #expect(claude() == ["~/notes/.claude/AGENTS.md", "~/shop/AGENTS.md", "~/shop/CLAUDE.md"])
+        try choose("claude-md")
+        #expect(claude() == ["~/shop/CLAUDE.md"])
+    }
+
+    @Test func codexLeavesOutProjectsItDoesNotTrust() throws {
+        try home.write("top", to: "repo/AGENTS.md")
+        try home.write("app", to: "repo/app/AGENTS.md")
+        try home.write("x", to: "repo/.git/HEAD")
+        func codex(_ levels: [(String, String)]) throws -> [String] {
+            try home.write(levels.map { "[projects.\"\(home.url.path)/\($0)\"]\ntrust_level = \"\($1)\"\n" }.joined(), to: ".codex/config.toml")
+            return agents().filter { $0.value.contains(.codex) }.keys.sorted()
+        }
+        #expect(try codex([("repo", "untrusted")]).isEmpty)
+        #expect(try codex([("repo", "trusted"), ("repo/app", "untrusted")]) == ["~/repo/AGENTS.md"])
+        #expect(try codex([("repo", "untrusted"), ("repo/app", "trusted")]) == ["~/repo/AGENTS.md", "~/repo/app/AGENTS.md"])
+    }
+
+    @Test func geminiReadsOnlyFilesRightInARulesFolder() throws {
+        try home.write("x", to: ".local/bin/agy")
+        try home.write("a", to: ".gemini/config/rules/one.md")
+        try home.write("b", to: ".gemini/config/rules/more/two.md")
+        try home.write("c", to: "shop/.agents/rules/three.md")
+        try home.write("d", to: "shop/.agents/rules/more/four.md")
+        try home.useProjects(claude: ["shop"], codex: [])
+        #expect(agents().keys.sorted() == ["~/.gemini/config/rules/one.md", "~/shop/.agents/rules/three.md"])
+    }
+
     @Test func leavesOutEmptyFilesCopiesAndPlacesOutsideHome() throws {
         try home.write(" \n", to: ".claude/CLAUDE.md")
         try home.write("copy", to: "app/.claude/worktrees/one/CLAUDE.md")

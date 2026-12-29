@@ -23,6 +23,15 @@ nonisolated enum AITool: String, CaseIterable, Codable, Identifiable {
         }
     }
 
+    /// Whose key lets the maker of its models count the tokens.
+    var provider: APIProvider {
+        switch self {
+        case .claude: .claude
+        case .codex: .openAI
+        case .gemini: .gemini
+        }
+    }
+
     /// Asset name of the product's own icon.
     var icon: String { "Tools/\(rawValue)" }
 }

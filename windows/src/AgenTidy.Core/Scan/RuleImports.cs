@@ -45,7 +45,7 @@ public static partial class RuleImports
     /// <summary>The files that are there.</summary>
     public static IEnumerable<string> FilesIn(string text, string url, HomeFolder home)
     {
-        string[] bases = [Paths.Parent(Links.Resolve(url)), Paths.Parent(url)];
+        string[] bases = [Paths.Parent(home.Real(url)), Paths.Parent(url)];
         foreach (var (_, path) in All(TextLines.Of(text)))
         {
             var file = new[] { path, Bare(path) }.Where(name => name.Length > 0 && !name.Contains('\\'))

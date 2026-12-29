@@ -3,7 +3,7 @@ import Foundation
 nonisolated extension SetupChecker {
     /// Claude Code skips AGENTS.md in a folder that also has a CLAUDE.md.
     func unreadRules() -> [Finding] {
-        guard scan.installs[.claude] != nil, home.text(of: home[".claude/settings.json"])?.contains("\"claude-md-and-agents-md\"") != true else { return [] }
+        guard scan.installs[.claude] != nil, ClaudeSettings(home: home, folders: []).instructionFiles != "claude-md-and-agents-md" else { return [] }
         return folders.compactMap { folder in
             let agentsFile = folder.appending(path: "AGENTS.md")
             let claudeFiles = ["CLAUDE.md", ".claude/CLAUDE.md", "CLAUDE.local.md"].map { folder.appending(path: $0) }

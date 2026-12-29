@@ -32,6 +32,29 @@ public sealed class ClaudeSettings
     /// <summary>Skills that are turned off, or that it only sees by name.</summary>
     public IReadOnlySet<string> QuietSkills => All.SelectMany(settings => settings.Table("skillOverrides") ?? []).Where(pair => pair.Value as string != "on").Select(pair => pair.Key).ToHashSet();
 
+    /// <summary>How each skill is listed where the settings say so: "name-only", "user-invocable-only" or "off".</summary>
+    public IReadOnlyDictionary<string, string> SkillListing
+    {
+        get
+        {
+            Dictionary<string, string> listing = [];
+            foreach (var (name, value) in All.SelectMany(settings => settings.Table("skillOverrides") ?? []))
+            {
+                if (value is string text && text != "on") listing.TryAdd(name, text);
+            }
+            return listing;
+        }
+    }
+
+    /// <summary>
+    /// Whether it reads CLAUDE.md, AGENTS.md or both, where the user chose. It ignores this in a project's settings.
+    /// https://code.claude.com/docs/en/memory#choose-which-instruction-files-load
+    /// </summary>
+    // What an organization set comes last here, and wins.
+    public string? InstructionFiles => general.AsEnumerable().Reverse()
+        .SelectMany(settings => new[] { "cc-plugin-agents-md@builtin", "agents-md@builtin" }.Select(name => settings.Table("pluginConfigs")?.Table(name)?.Table("options")?.Text("instructionFiles")))
+        .FirstOrDefault(value => value is not null);
+
     /// <summary>False for a server that was turned off or never approved.</summary>
     public bool Uses(MCPServer server)
     {

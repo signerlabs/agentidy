@@ -20,7 +20,7 @@ nonisolated struct Finding: Identifiable, Equatable, Sendable {
     /// The options don't exclude each other. The user may pick any number of them.
     var allowsSeveral = false
     /// More than one option means the user has to decide.
-    let options: [FixOption]
+    var options: [FixOption]
 
     var needsDecision: Bool { options.count > 1 || allowsSeveral }
 }

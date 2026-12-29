@@ -5,7 +5,7 @@ public sealed partial class SetupChecker
     /// <summary>Claude Code skips AGENTS.md in a folder that also has a CLAUDE.md.</summary>
     private IEnumerable<Finding> UnreadRules()
     {
-        if (!Has(AITool.Claude) || home.Text(home[".claude/settings.json"])?.Contains("\"claude-md-and-agents-md\"") == true) yield break;
+        if (!Has(AITool.Claude) || Claude.InstructionFiles == "claude-md-and-agents-md") yield break;
         foreach (var folder in Folders)
         {
             var agentsFile = Paths.Join(folder, "AGENTS.md");

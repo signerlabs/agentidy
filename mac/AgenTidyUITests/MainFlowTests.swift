@@ -20,9 +20,17 @@ final class MainFlowTests: XCTestCase {
 
         XCTAssert(app.buttons["checkup.fixAll"].waitForExistence(timeout: 10))
         app.buttons["checkup.fixAll"].click()
-        // Leave one out, to look at it on its own.
-        app.checkBoxes["fixAll.include.language-conflict"].click()
+        // Leave one out, to look at it on its own. The picture above the list pushes it out of sight.
+        let leftOut = app.checkBoxes["fixAll.include.language-conflict"]
+        let list = app.sheets.firstMatch.scrollViews.firstMatch
+        // Out of sight in the list it still counts as hittable, so where it is decides.
+        for _ in 0..<12 where !list.frame.contains(leftOut.frame) { list.scroll(byDeltaX: 0, deltaY: -80) }
+        leftOut.click()
+        XCTAssertEqual("\(leftOut.value ?? "")", "0")
         app.buttons["fixAll.confirm"].click()
+        // The sheet stays to show what the agents read now.
+        XCTAssert(app.buttons["fixAll.done"].waitForExistence(timeout: 5))
+        app.buttons["fixAll.done"].click()
 
         app.buttons["checkup.tile.conflict"].click()
         XCTAssert(app.buttons["finding.skip"].waitForExistence(timeout: 5))

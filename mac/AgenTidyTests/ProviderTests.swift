@@ -106,6 +106,23 @@ struct ProviderTests {
         #expect(try await service(.claude, [(200, ["stop_reason": "schema_enforcement_failed"]), (200, body(.claude, text: found)), (200, body(.claude, text: sound))]).check(input, guidance: guidance).count == 1)
     }
 
+    @Test(arguments: APIProvider.allCases) func countsWhatACheckUsed(provider: APIProvider) async throws {
+        let usage: [String: Any] = switch provider {
+        case .claude: ["input_tokens": 900, "cache_creation_input_tokens": 40, "cache_read_input_tokens": NSNull(), "output_tokens": 60]
+        case .openAI: ["input_tokens": 940, "output_tokens": 60, "total_tokens": 1_000]
+        case .gemini: ["total_input_tokens": 940, "total_output_tokens": 20, "total_thought_tokens": 40, "total_tokens": 1_000]
+        }
+        func answer(_ text: String) -> (Int, [String: Any]) { (200, body(provider, text: text).merging(["usage": usage, "error": NSNull()]) { $1 }) }
+        // The one that could not be used was paid for as well. An error was not.
+        let asked = service(provider, [answer("oops"), (429, ["error": ["message": "slow"]]), answer(found), answer(sound)])
+        #expect(try await asked.check(input, guidance: guidance).count == 1)
+        #expect(await asked.spending.tokens == 3_000)
+        // Without a count for one of them there is none for all.
+        let silent = service(provider, [answer(found), (200, body(provider, text: sound))])
+        #expect(try await silent.check(input, guidance: guidance).count == 1)
+        #expect(await silent.spending.tokens == nil)
+    }
+
     @Test func leavesOutWhatTheReviewTurnsDown() async throws {
         let settled = sound.replacing("\"leave_out\":null", with: "\"leave_out\":\"settled\"")
         #expect(try await service(.claude, [(200, body(.claude, text: found)), (200, body(.claude, text: settled))]).check(input, guidance: guidance).isEmpty)

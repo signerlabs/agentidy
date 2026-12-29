@@ -7,6 +7,8 @@ nonisolated struct ProviderService {
     var session = URLSession(configuration: .ephemeral)
     /// How long to wait before the second try when the provider is busy. Twice as long before each one after that.
     var pause: Duration = .seconds(3)
+    /// What the answers used of the user's key so far.
+    let spending = Spending()
 
     /// New keys may only ask for so much in a minute.
     private static let mostAtOnce = 6
@@ -66,6 +68,7 @@ nonisolated struct ProviderService {
             do throws(ProviderProblem) {
                 let (data, response) = try await send(call.ask(question, about: message, model: model, key: key))
                 wait = response.value(forHTTPHeaderField: "Retry-After").flatMap(Double.init).map { .seconds(min($0, 60)) }
+                await spending.add(call.tokens(in: data, status: response.statusCode))
                 let text = try call.answer(in: data, status: response.statusCode)
                 guard let answer = try? JSONDecoder().decode(Answer.self, from: text) else { throw .notAsAsked }
                 return answer
@@ -86,6 +89,14 @@ nonisolated struct ProviderService {
     private func send(_ request: URLRequest) async throws(ProviderProblem) -> (Data, HTTPURLResponse) {
         guard let (data, response) = try? await session.data(for: request), let response = response as? HTTPURLResponse else { throw .offline }
         return (data, response)
+    }
+
+    /// Counts every answer, also one that could not be used.
+    actor Spending {
+        /// Nil once an answer came without a count: part of a sum would look like all of it.
+        private(set) var tokens: Int? = 0
+
+        func add(_ more: Int?) { tokens = if let tokens, let more { tokens + more } else { nil } }
     }
 
     /// The models to ask, the best one first. What one question learns about them holds for all.

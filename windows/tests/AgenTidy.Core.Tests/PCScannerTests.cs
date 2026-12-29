@@ -89,6 +89,68 @@ public sealed class PCScannerTests : IDisposable
     }
 
     [Fact]
+    public void StartsAtTheInnerRepository()
+    {
+        home.Write("outer", "Work/AGENTS.md");
+        home.Write("inner", "Work/repo/AGENTS.md");
+        home.Write("app", "Work/repo/app/AGENTS.md");
+        home.Write("x", "Work/.git/HEAD");
+        home.Write("x", "Work/repo/.git/HEAD");
+        home.UseProjects(["Work/repo/app"], []);
+        // Claude Code goes on above the repository.
+        Assert.Equal(new Dictionary<string, ToolSet>
+        {
+            [@"~\Work\AGENTS.md"] = [AITool.Claude], [@"~\Work\repo\AGENTS.md"] = [AITool.Claude, AITool.Codex],
+            [@"~\Work\repo\app\AGENTS.md"] = [AITool.Claude, AITool.Codex]
+        }, Agents());
+    }
+
+    [Fact]
+    public void ClaudeReadsAgentsFilesAsItsSettingSays()
+    {
+        home.Write("claude", "shop/CLAUDE.md");
+        home.Write("agents", "shop/AGENTS.md");
+        home.Write("hidden", "notes/.claude/AGENTS.md");
+        home.UseProjects(["shop", "notes"], []);
+        void Choose(string files) => home.Write("""{"pluginConfigs":{"cc-plugin-agents-md@builtin":{"options":{"instructionFiles":"FILES"}}}}""".Replace("FILES", files), ".claude/settings.json");
+        Assert.Equal([@"~\notes\.claude\AGENTS.md", @"~\shop\CLAUDE.md"], ReadBy(AITool.Claude));
+        Choose("claude-md-and-agents-md");
+        Assert.Equal([@"~\notes\.claude\AGENTS.md", @"~\shop\AGENTS.md", @"~\shop\CLAUDE.md"], ReadBy(AITool.Claude));
+        Choose("claude-md");
+        Assert.Equal([@"~\shop\CLAUDE.md"], ReadBy(AITool.Claude));
+    }
+
+    [Fact]
+    public void CodexLeavesOutProjectsItDoesNotTrust()
+    {
+        home.Write("top", "repo/AGENTS.md");
+        home.Write("app", "repo/app/AGENTS.md");
+        home.Write("x", "repo/.git/HEAD");
+        IEnumerable<string> Codex(params (string Path, string Level)[] levels)
+        {
+            home.Write(string.Join('\n', levels.Select(one => $"[projects.'{home[one.Path].ToLowerInvariant()}']\ntrust_level = \"{one.Level}\"\n")), ".codex/config.toml");
+            return ReadBy(AITool.Codex);
+        }
+        Assert.Empty(Codex(("repo", "untrusted")));
+        Assert.Equal([@"~\repo\AGENTS.md"], Codex(("repo", "trusted"), ("repo/app", "untrusted")));
+        Assert.Equal([@"~\repo\AGENTS.md", @"~\repo\app\AGENTS.md"], Codex(("repo", "untrusted"), ("repo/app", "trusted")));
+    }
+
+    [Fact]
+    public void GeminiReadsOnlyFilesRightInARulesFolder()
+    {
+        File.Copy(Curl, home[".local/bin/agy.exe"]);
+        home.Write("a", ".gemini/config/rules/one.md");
+        home.Write("b", ".gemini/config/rules/more/two.md");
+        home.Write("c", "shop/.agents/rules/three.md");
+        home.Write("d", "shop/.agents/rules/more/four.md");
+        home.UseProjects(["shop"], []);
+        Assert.Equal([@"~\.gemini\config\rules\one.md", @"~\shop\.agents\rules\three.md"], ReadBy(AITool.Gemini));
+    }
+
+    private IEnumerable<string> ReadBy(AITool tool) => Agents().Where(pair => pair.Value.Contains(tool)).Select(pair => pair.Key).Order(StringComparer.Ordinal);
+
+    [Fact]
     public void LeavesOutEmptyFilesCopiesAndPlacesOutsideHome()
     {
         home.Write(" \r\n", ".claude/CLAUDE.md");

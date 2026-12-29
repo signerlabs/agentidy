@@ -104,6 +104,31 @@ public sealed class ServiceTests : IDisposable
     });
 
     [Fact]
+    public void KeepsTheSheetForWhatCouldBeFixed() => OneThread.Run(async post =>
+    {
+        home.Write("- Run every test before you push anything.\n- Run every test before you push anything.\n", ".claude/CLAUDE.md");
+        home.Write("[mcp_servers.a]\ncommand = \"no-such-program\"\n", ".codex/config.toml");
+        home.Write("Old notes.\n", ".claude/notes/old.md");
+        var store = new AppStore(Launch(), post, new Server().Network);
+        await store.Scan();
+        store.Sheet = new AppSheet.FixAll();
+        var repeat = store.Findings.First(finding => finding.Id.StartsWith("repeat:"));
+        var program = store.Findings.First(finding => finding.Id.StartsWith("program:"));
+        // Both take the same folder away, so the second comes too late.
+        var takeAway = new FixOption("take-away", "Remove the notes", [new FileChange("notes", [], new FileAction.SetAside(home[".claude/notes"]))]);
+        var problem = Assert.IsType<ChangeProblem.SomeLeft>(store.Fix([(repeat, takeAway), (program, takeAway)], closingSheet: false));
+        Assert.Equal((1, 2), (problem.Left, problem.All));
+        Assert.IsType<AppSheet.FixAll>(store.Sheet);
+        Assert.Null(store.ChangeProblem);
+        Assert.False(store.StateOf(repeat).IsOpen);
+        Assert.True(store.StateOf(program).IsOpen);
+        // Nothing could be done: the sheet goes, and the store says why.
+        Assert.Null(store.Fix([(program, takeAway)], closingSheet: false));
+        Assert.Null(store.Sheet);
+        Assert.IsType<ChangeProblem.FileChanged>(store.ChangeProblem);
+    });
+
+    [Fact]
     public void BacksUpAndRestoresInTheStore() => OneThread.Run(async post =>
     {
         home.Write("Be brief.\n", ".claude/CLAUDE.md");
@@ -133,7 +158,7 @@ public sealed class ServiceTests : IDisposable
         const string Found = """{"findings":[{"kind":"conflict","title":"Which one?","why":"","guidance":null,"evidence":[{"quote":"Publish in English.","file":1,"line":1},{"quote":"Publish in Spanish.","file":2,"line":1}],"options":[{"title":"English","changes":[{"find":"Publish in Spanish.","replace":"Publish in English.","file":2,"line":1}],"setAside":[],"turnOff":[]}]}]}""";
         const string Sound = """{"verdicts":[{"finding":1,"leave_out":null,"same_as":null,"options":[1],"fix":null,"worth":2}]}""";
         var network = new StandIn(asked => asked.Url.EndsWith("/v1/models") ? asked.Headers["x-api-key"] == "good" ? (200, "{}") : (401, "{}")
-            : asked.Url.EndsWith("/v1/messages") ? (200, $"{{\"stop_reason\":\"end_turn\",\"content\":[{{\"type\":\"text\",\"text\":{Json.Quote(asked.Body.Contains("Review this finding") ? Sound : Found)}}}]}}") : (404, "{}"));
+            : asked.Url.EndsWith("/v1/messages") ? (200, $"{{\"stop_reason\":\"end_turn\",\"content\":[{{\"type\":\"text\",\"text\":{Json.Quote(asked.Body.Contains("Review this finding") ? Sound : Found)}}}],\"usage\":{{\"input_tokens\":700,\"output_tokens\":50}}}}") : (404, "{}"));
         var store = new AppStore(Launch(), post, network);
         await store.Scan();
         Assert.Equal(new ServiceProblem.BadKey(APIProvider.Claude), (await Assert.ThrowsAsync<ServiceException>(() => store.AddKeyAsync("bad", APIProvider.Claude))).Problem);
@@ -141,6 +166,8 @@ public sealed class ServiceTests : IDisposable
         await store.AddKeyAsync("good", APIProvider.Claude);
         await store.RunAICheck(store.CheckInput);
         Assert.Null(store.AIProblem);
+        // The question and its review.
+        Assert.Equal(1500, store.AICheckTokens);
         var finding = Assert.Single(store.Findings);
         store.Apply(finding.Options[0], finding);
         Assert.Equal("Publish in English.\n", home.Text(".codex/AGENTS.md"));

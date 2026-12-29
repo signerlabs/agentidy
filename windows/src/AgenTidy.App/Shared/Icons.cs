@@ -27,7 +27,7 @@ public static class Icons
         "arrow.up.right" => "\uE8A7",
         "arrow.down" => "\uE74B",
         "arrow.down.app" => "\uE896",
-        "arrow.turn.down.right" => "\uE72A",
+        "arrow.right" or "arrow.turn.down.right" => "\uE72A",
         "chevron.left" => "\uE76B",
         "chevron.right" => "\uE76C",
         "chevron.down" => "\uE70D",

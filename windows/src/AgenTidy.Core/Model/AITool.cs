@@ -29,6 +29,9 @@ public static class AIToolDetails
             _ => "https://antigravity.google/download"
         });
 
+        /// <summary>Whose key lets the maker of its models count the tokens.</summary>
+        public APIProvider Provider => tool switch { AITool.Claude => APIProvider.Claude, AITool.Codex => APIProvider.OpenAI, _ => APIProvider.Gemini };
+
         /// <summary>Asset name of the product's own icon.</summary>
         public string Icon => $"Tools/{tool.RawValue}";
     }

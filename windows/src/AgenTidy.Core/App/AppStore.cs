@@ -25,8 +25,23 @@ public sealed class AppStore : Observed
     private readonly GuidanceStore guidance;
     private readonly PersonalRules personalRules;
     private readonly HttpMessageHandler? providerHandler;
-    private CancellationTokenSource scanTask = new(), refreshTask = new(), checkTask = new();
+    private CancellationTokenSource scanTask = new(), refreshTask = new(), checkTask = new(), countTask = new();
     private Task lastRefresh = Task.CompletedTask;
+    /// <summary>What was seen of the files since all of them were last looked at.</summary>
+    private SeenFiles seen = new();
+    /// <summary>False from a scan until what it found has been counted.</summary>
+    private bool hasBaseline;
+
+    /// <summary>What the agents read of the rules and skills on this PC, as the files are now. Null until it is counted.</summary>
+    private IReadOnlyList<LoadPiece>? Pieces
+    {
+        get;
+        set
+        {
+            field = value;
+            Announce();
+        }
+    }
 
     private ScanResult scanned = new();
 
@@ -81,6 +96,10 @@ public sealed class AppStore : Observed
     public bool HasRunAICheck { get; private set => SetProperty(ref field, value); }
     /// <summary>How many problems the last AI check added.</summary>
     public int NewFromAI { get; private set => SetProperty(ref field, value); }
+    /// <summary>What the last AI check spent on the user's key, in tokens. Null where that isn't known.</summary>
+    public int? AICheckTokens { get; private set => SetProperty(ref field, value); }
+    /// <summary>What the agents read when the checkup began.</summary>
+    public IReadOnlyList<ContextLoad> Baseline { get; private set => SetProperty(ref field, value); } = [];
 
     // MARK: Library
 
@@ -179,6 +198,36 @@ public sealed class AppStore : Observed
 
     public FindingState StateOf(Finding finding) => States.GetValueOrDefault(finding.Id, open);
 
+    /// <summary>What the agents read now. One problem's fix can be left out, to show what that fix does.</summary>
+    public IReadOnlyList<ContextLoad> Loads(string? without = null)
+    {
+        if (!IsDemo)
+        {
+            // Counted from the files as they are. Without a fix is as it was before that fix.
+            var loads = Pieces?.Loads() ?? [];
+            if (without is null || MadeEffect(without) is not { } made) return loads;
+            return [.. loads.Applying(made.Changes.Select(change => change with { Tokens = -change.Tokens })).Where(load => load.Tokens > 0)];
+        }
+        // A sample has no files: as it was at the scan, with every fix made since.
+        return History.Where(entry => !entry.IsUndone && (without is null || entry.FindingID != without)).Select(entry => entry.Effect).OfType<ContextEffect>()
+            .Aggregate(Baseline, (loads, effect) => loads.Applying(effect.Changes));
+    }
+
+    /// <summary>
+    /// What fixing a problem did to what the agents read, counted once the fix was made. Null while
+    /// the problem is open, and where nothing that is counted changed.
+    /// </summary>
+    public ContextEffect? MadeEffect(string findingID) =>
+        States.GetValueOrDefault(findingID) is not FindingState.Fixed ? null : History.FirstOrDefault(entry => entry.FindingID == findingID && !entry.IsUndone)?.Effect;
+
+    /// <summary>
+    /// The numbers as the user gets them. On this PC all of them are estimates. In a sample, a key
+    /// stands for a count by the maker of the agent's models.
+    /// </summary>
+    public IReadOnlyList<ContextLoad> Shown(IReadOnlyList<ContextLoad> loads) => [.. loads.Select(load => IsDemo && AIProvider == load.Tool.Provider ? load : load.Estimated)];
+
+    public ContextEffect Shown(ContextEffect effect) => effect with { Changes = Shown(effect.Changes) };
+
     public IReadOnlyList<Finding> FindingsIn(CheckupTab tab) => tab is CheckupTab.Group group ? [.. VisibleFindings.Where(finding => finding.Group == group.Value)] : VisibleFindings;
 
     public int OpenCount(CheckupTab tab) => FindingsIn(tab).Count(finding => StateOf(finding).IsOpen);
@@ -210,7 +259,11 @@ public sealed class AppStore : Observed
         scanTask.Cancel();
         checkTask.Cancel();
         refreshTask.Cancel();
+        countTask.Cancel();
         Scanned = new ScanResult();
+        seen = new();
+        Pieces = null;
+        hasBaseline = false;
         AIProblem = null;
         Scenario = scenario;
         Stage = AppStage.Welcome;
@@ -228,6 +281,8 @@ public sealed class AppStore : Observed
         IsRunningAICheck = false;
         HasRunAICheck = false;
         NewFromAI = 0;
+        AICheckTokens = null;
+        Baseline = [];
         NewFindings = new HashSet<string>();
         News = [];
         Answers = null;
@@ -310,6 +365,9 @@ public sealed class AppStore : Observed
         NewFindings = known.New(Findings, isOpen: true);
         known.Save(Findings);
         UpdateNews();
+        Pieces = null;
+        hasBaseline = false;
+        Count();
     }
 
     private Task<ScanResult> ScanFilesAsync() => Task.Run(() => launch.Scanner().Scan());
@@ -330,12 +388,15 @@ public sealed class AppStore : Observed
                 var index = fresh.IndexOf(finding => finding.Id == old.Id);
                 var now = index < 0 ? null : fresh[index];
                 if (index >= 0) fresh.RemoveAt(index);
-                if ((old.NeedsAI || !StateOf(old).IsOpen ? old : now) is { } finding) kept.Add(finding);
+                if (old.NeedsAI || !StateOf(old).IsOpen) kept.Add(old);
+                // What a fix would do stays on screen until it is worked out again.
+                else if (now is not null) kept.Add(now with { Options = [.. now.Options.Select(option => option with { Effect = old.Options.FirstOrDefault(option.Shows)?.Effect })] });
             }
             Findings = [.. kept, .. fresh];
             // The user is looking at them, so a reminder would come too late.
             new KnownFindings(launch).Save(result.Findings);
             if (CheckupTab is { } tab && FindingsIn(tab).Count == 0) CloseReview();
+            Count();
         });
     }
 
@@ -369,6 +430,7 @@ public sealed class AppStore : Observed
         {
             Findings = SampleFindings.All;
             SetupItems = SampleSetup.Experienced;
+            Baseline = SampleLoads.Experienced;
         }
         Section = MainSection.Checkup;
         // With nothing set up there are no results to show, only a next step.
@@ -431,9 +493,9 @@ public sealed class AppStore : Observed
             {
                 // As they are now. The scan may be a while ago.
                 var clean = await input.CleanedAsync();
-                var problems = await AskAsync(provider, clean, stop);
+                var (problems, tokens) = await AskAsync(provider, clean, stop);
                 stop.ThrowIfCancellationRequested();
-                FinishAICheck([.. problems.Select(problem => CheckAnswer.Finding(problem, clean, home)).OfType<Finding>()]);
+                FinishAICheck([.. problems.Select(problem => CheckAnswer.Finding(problem, clean, home)).OfType<Finding>()], tokens);
             }
             catch (ServiceException error)
             {
@@ -444,7 +506,7 @@ public sealed class AppStore : Observed
         });
     }
 
-    private async Task<IReadOnlyList<CheckAnswer.Problem>> AskAsync(APIProvider provider, CheckInput input, CancellationToken stop)
+    private async Task<(IReadOnlyList<CheckAnswer.Problem> Problems, int? Tokens)> AskAsync(APIProvider provider, CheckInput input, CancellationToken stop)
     {
         if (apiKeys[provider] is not { } key)
         {
@@ -452,9 +514,10 @@ public sealed class AppStore : Observed
             throw new ServiceException(new ServiceProblem.NoKey(provider));
         }
         await RefreshGuidanceAsync();
+        var asked = Provider(provider, key);
         try
         {
-            return await Provider(provider, key).CheckAsync(input, guidance.Current, stop);
+            return (await asked.CheckAsync(input, guidance.Current, stop), asked.Tokens);
         }
         catch (ProviderException error)
         {
@@ -462,7 +525,7 @@ public sealed class AppStore : Observed
         }
     }
 
-    private void FinishAICheck(IReadOnlyList<Finding> found)
+    private void FinishAICheck(IReadOnlyList<Finding> found, int? tokens)
     {
         List<Finding> own = [.. Findings.Where(finding => !finding.NeedsAI)];
         // The scan may have noticed the same thing already.
@@ -470,7 +533,13 @@ public sealed class AppStore : Observed
         IsRunningAICheck = false;
         Findings = [.. own, .. fresh];
         NewFromAI = fresh.Count;
+        AICheckTokens = tokens;
         HasRunAICheck = true;
+        if (Pieces is { } pieces)
+        {
+            var stop = Restart(ref countTask);
+            _ = Quietly(() => PlanFixesAsync(pieces, stop));
+        }
     }
 
     private void ShowAICheck()
@@ -492,6 +561,7 @@ public sealed class AppStore : Observed
             await PauseAsync(3.2, stop);
             IsRunningAICheck = false;
             NewFromAI = HasRunAICheck ? 0 : Findings.Count(finding => finding.NeedsAI);
+            AICheckTokens = SampleLoads.CheckTokens;
             HasRunAICheck = true;
         });
     }
@@ -555,8 +625,12 @@ public sealed class AppStore : Observed
         }
     }
 
-    /// <summary>Makes every fix the user agreed to. One that no longer fits stays on the list, and the others go ahead.</summary>
-    public void Fix(IReadOnlyList<(Finding Finding, FixOption Option)> choices)
+    /// <summary>
+    /// Makes every fix the user agreed to. One that no longer fits stays on the list, and the others go ahead.
+    /// The sheet can stay to show how it turned out, unless nothing could be done. What went wrong is then
+    /// for the sheet to say.
+    /// </summary>
+    public ChangeProblem? Fix(IReadOnlyList<(Finding Finding, FixOption Option)> choices, bool closingSheet = true)
     {
         List<ChangeProblem> problems = [];
         foreach (var (finding, option) in choices)
@@ -570,9 +644,15 @@ public sealed class AppStore : Observed
                 problems.Add(error.Problem);
             }
         }
-        Sheet = null;
-        if (problems.Count > 0) ChangeProblem = choices.Count == 1 ? problems[0] : new ChangeProblem.SomeLeft(problems.Count, choices.Count, problems[0]);
+        var problem = problems.Count == 0 ? null : choices.Count == 1 ? problems[0] : new ChangeProblem.SomeLeft(problems.Count, choices.Count, problems[0]);
+        var staysOpen = !closingSheet && problems.Count < choices.Count;
+        if (!staysOpen)
+        {
+            Sheet = null;
+            if (problem is not null) ChangeProblem = problem;
+        }
         if (CheckupTab is not null) SelectNextOpenFinding();
+        return staysOpen ? problem : null;
     }
 
     /// <summary>Changes the files on this PC, or only the picture of them in a sample.</summary>
@@ -581,19 +661,119 @@ public sealed class AppStore : Observed
         var title = $"Fixed “{finding.Title}”";
         if (IsDemo)
         {
-            Record(title, [.. option.Changes.Select(change => change.Path)], new HistoryAction.Finding(finding.Id));
+            Record(title, [.. option.Changes.Select(change => change.Path)], new HistoryAction.Finding(finding.Id), option.Effect);
         }
         else
         {
-            Note(changer.Apply(option.Actions, title, finding.Id));
+            Make(option.Actions, title, finding.Id, option.Effect);
         }
         SetState(finding.Id, new FindingState.Fixed(option.Id));
     }
 
-    private void Note(SavedChange change)
+    /// <summary>Changes the files, and notes what that did to what the agents read.</summary>
+    /// <exception cref="ChangeException"/>
+    private void Make(IReadOnlyList<FileAction> actions, string title, string findingID, ContextEffect? planned = null)
     {
+        var change = changer.Apply(actions, title, findingID);
+        // Counted again from the files, to stand next to what was planned.
+        var effect = Recount(actions.Select(action => action.Place).OfType<string>()) is { } counted ? ContextEffect.Of(actions, counted.Before, counted.Now, [Counted]) : null;
+        if (effect is not null || planned is not null)
+        {
+            change = change with { Effect = effect, Planned = planned };
+            changer.Note(change);
+        }
         History = [HistoryEntry.Of(change, home), .. History];
         Refresh();
+    }
+
+    // MARK: What the agents read
+
+    /// <summary>This PC's home folder, with what was seen of its files before.</summary>
+    private HomeFolder Counted => home.Seeing(seen);
+
+    /// <summary>
+    /// Counts what the agents read, then what every open fix would do to that. Called when all the
+    /// files have just been looked at again, so nothing that was seen of them before is used.
+    /// </summary>
+    private void Count()
+    {
+        var stop = Restart(ref countTask);
+        seen = new();
+        var counted = Counted;
+        var scan = scanned;
+        _ = Quietly(async () =>
+        {
+            var pieces = await Task.Run(() => launch.Counter(counted, scan).Pieces());
+            stop.ThrowIfCancellationRequested();
+            Pieces = pieces;
+            if (!hasBaseline)
+            {
+                Baseline = pieces.Loads();
+                hasBaseline = true;
+            }
+            await PlanFixesAsync(pieces, stop);
+        });
+    }
+
+    /// <summary>Works out what each fix that is still open would do to what the agents read.</summary>
+    private async Task PlanFixesAsync(IReadOnlyList<LoadPiece> pieces, CancellationToken stop)
+    {
+        var counted = Counted;
+        var scan = scanned;
+        List<(string Finding, FixOption Option)> open = [.. Findings.Where(finding => StateOf(finding).IsOpen).SelectMany(finding => finding.Options.Select(option => (finding.Id, option)))];
+        var effects = await Task.Run(() =>
+        {
+            var counter = launch.Counter(counted, scan);
+            return open.Select(planned => counter.Effect(planned.Option.Actions, pieces)).ToList();
+        });
+        stop.ThrowIfCancellationRequested();
+        List<Finding> findings = [.. Findings];
+        var hasNews = false;
+        for (var index = 0; index < open.Count; index++)
+        {
+            var (id, planned) = open[index];
+            var at = findings.FindIndex(finding => finding.Id == id);
+            if (at < 0) continue;
+            // The same fix as when this began, and not one a later look at the files brought.
+            var position = findings[at].Options.IndexOf(option => option.Id == planned.Id && ReferenceEquals(option.Changes, planned.Changes));
+            if (position < 0 || Equals(findings[at].Options[position].Effect, effects[index])) continue;
+            findings[at] = findings[at] with { Options = [.. findings[at].Options.Select((option, order) => order == position ? option with { Effect = effects[index] } : option)] };
+            hasNews = true;
+        }
+        if (hasNews) Findings = findings;
+    }
+
+    /// <summary>
+    /// Counts again once files have changed at these places, looking at nothing else anew. Returns what
+    /// the agents read before and what they read now. Null when it hadn't been counted before.
+    /// </summary>
+    private (IReadOnlyList<LoadPiece> Before, IReadOnlyList<LoadPiece> Now)? Recount(IEnumerable<string> urls)
+    {
+        // What is being worked out right now is about the files as they were.
+        countTask.Cancel();
+        var counted = Counted.Forgetting(urls);
+        seen = counted.Seen ?? seen;
+        if (Pieces is not { } before) return null;
+        var now = launch.Counter(counted, scanned).Pieces();
+        Pieces = now;
+        return (before, now);
+    }
+
+    /// <summary>
+    /// What several fixes would do, made one after the other: each one's share, and all of them
+    /// together. One can change what another does, so they are counted in that order and not added up.
+    /// </summary>
+    public async Task<(IReadOnlyList<ContextEffect?> Each, ContextEffect? Joint)> EffectsAsync(IReadOnlyList<FixOption> options)
+    {
+        if (IsDemo || Pieces is not { } pieces)
+        {
+            IReadOnlyList<ContextEffect?> each = [.. options.Select(option => option.Effect)];
+            return (each, ContextEffect.Joining([.. each.OfType<ContextEffect>()]));
+        }
+        var counted = Counted;
+        var scan = scanned;
+        IReadOnlyList<IReadOnlyList<FileAction>> changes = [.. options.Select(option => option.Actions)];
+        return await Task.Run(() => launch.Counter(counted, scan).Effects(changes, pieces));
     }
 
     private void SetState(string id, FindingState state) => States = new Dictionary<string, FindingState>(States) { [id] = state };
@@ -716,7 +896,7 @@ public sealed class AppStore : Observed
     {
         try
         {
-            Note(changer.Apply(personalRules.Actions(text, tools), "Wrote your first rules", SavedChange.FirstSetup));
+            Make(personalRules.Actions(text, tools), "Wrote your first rules", SavedChange.FirstSetup);
         }
         catch (ChangeException error)
         {
@@ -814,7 +994,7 @@ public sealed class AppStore : Observed
             return plan.Todos(chosen, keys, _ => false);
         }
         var actions = plan.Actions(chosen, keys, home);
-        if (actions.Count > 0) Note(changer.Apply(actions, title, SavedChange.Restore));
+        if (actions.Count > 0) Make(actions, title, SavedChange.Restore);
         var programs = launch.Scanner().Programs;
         return plan.Todos(chosen, keys, command => programs.IsMissing(command) == true);
     }
@@ -837,6 +1017,7 @@ public sealed class AppStore : Observed
             try
             {
                 var undone = changer.Undo(files.Change);
+                Recount(undone.Steps.Select(step => step.Url).Where(url => url.Length > 0));
                 Replace(index, HistoryEntry.Of(undone, home));
                 SetState(undone.FindingID, open);
                 Refresh();
@@ -863,7 +1044,8 @@ public sealed class AppStore : Observed
 
     private void Replace(int index, HistoryEntry entry) => History = [.. History.Select((other, at) => at == index ? entry : other)];
 
-    private void Record(string title, IReadOnlyList<string> files, HistoryAction action) => History = [new HistoryEntry(DateTimeOffset.Now, title, files, action), .. History];
+    private void Record(string title, IReadOnlyList<string> files, HistoryAction action, ContextEffect? effect = null) =>
+        History = [new HistoryEntry(DateTimeOffset.Now, title, files, action) { Effect = effect, Planned = effect is null ? null : Shown(effect) }, .. History];
 
     private Task PauseAsync(double seconds, CancellationToken stop) => Task.Delay(TimeSpan.FromSeconds(seconds * speed), stop);
 }

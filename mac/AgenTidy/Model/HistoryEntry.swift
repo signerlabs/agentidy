@@ -18,6 +18,10 @@ struct HistoryEntry: Identifiable, Equatable {
     let files: [String]
     let action: Action
     var isUndone = false
+    /// What the change did to what the agents read, counted again once it was made. Nil where that isn't known.
+    var effect: ContextEffect?
+    /// The same as the user was shown it before agreeing.
+    var planned: ContextEffect?
 
     var symbol: String {
         switch action {
@@ -45,7 +49,8 @@ extension HistoryEntry {
     init(_ change: SavedChange, home: HomeFolder) {
         self.init(
             id: change.id, date: change.date, title: change.title,
-            files: change.steps.map { home.shortPath($0.url) }, action: .files(change), isUndone: change.isUndone
+            files: change.steps.map { home.shortPath($0.url) }, action: .files(change), isUndone: change.isUndone,
+            effect: change.effect, planned: change.planned
         )
     }
 }

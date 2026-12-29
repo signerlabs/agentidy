@@ -4,6 +4,8 @@ import Foundation
 nonisolated struct ScanResult: Sendable {
     var installs: [AITool: [ToolInstall]] = [:]
     var ruleFiles: [RuleFile] = []
+    /// Where each agent comes across its rule files, in the order it looks. A file that two places lead to is listed once.
+    var rulePlaces: [AITool: [URL]] = [:]
     var skills: [Skill] = []
     var servers: [MCPServer] = []
     /// Plugins that are turned on, per agent.

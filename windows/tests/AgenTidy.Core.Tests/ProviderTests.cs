@@ -114,6 +114,23 @@ public sealed class ProviderTests : IDisposable
         await Fails(new ProviderProblem.Other("Needs a workspace"), Check(Service(APIProvider.Claude, (400, """{"error": {"type": "invalid_request_error", "message": "Needs a workspace"}}"""))));
     }
 
+    [Theory]
+    [InlineData(APIProvider.Claude, """{"input_tokens": 900, "cache_creation_input_tokens": 40, "cache_read_input_tokens": null, "output_tokens": 60}""")]
+    [InlineData(APIProvider.OpenAI, """{"input_tokens": 940, "output_tokens": 60, "total_tokens": 1000}""")]
+    [InlineData(APIProvider.Gemini, """{"total_input_tokens": 940, "total_output_tokens": 20, "total_thought_tokens": 40, "total_tokens": 1000}""")]
+    public async Task CountsWhatACheckUsed(APIProvider provider, string usage)
+    {
+        (int, string) Counted(string text) => (200, $"{Good(provider, text).Item2[..^1]}, \"error\": null, \"usage\": {usage}}}");
+        // The one that could not be used was paid for as well. An error was not.
+        var asked = Service(provider, Counted("oops"), (429, """{"error": {"message": "slow"}}"""), Counted(Found), Counted(Sound));
+        Assert.Single(await Check(asked));
+        Assert.Equal(3000, asked.Tokens);
+        // Without a count for one of them there is none for all.
+        var silent = Service(provider, Counted(Found), Good(provider, Sound));
+        Assert.Single(await Check(silent));
+        Assert.Null(silent.Tokens);
+    }
+
     [Fact]
     public async Task UsesTheFreeModelWhenTheKeyHasNoBilling()
     {

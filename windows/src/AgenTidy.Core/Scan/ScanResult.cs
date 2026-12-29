@@ -5,6 +5,8 @@ public sealed class ScanResult
 {
     public Dictionary<AITool, IReadOnlyList<ToolInstall>> Installs { get; init; } = [];
     public IReadOnlyList<RuleFile> RuleFiles { get; set; } = [];
+    /// <summary>Where each agent comes across its rule files, in the order it looks. A file that two places lead to is listed once.</summary>
+    public Dictionary<AITool, List<string>> RulePlaces { get; } = [];
     public IReadOnlyList<Skill> Skills { get; set; } = [];
     public IReadOnlyList<MCPServer> Servers { get; set; } = [];
     /// <summary>Plugins that are turned on, per agent.</summary>

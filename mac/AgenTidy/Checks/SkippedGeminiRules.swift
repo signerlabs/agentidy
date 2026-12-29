@@ -23,7 +23,7 @@ nonisolated extension SetupChecker {
     /// The folders Codex and Antigravity look in: up to the top of the repository, or only this one when there is none.
     func repository(of project: URL) -> ArraySlice<URL> {
         let parents = home.folders(downTo: project)
-        return parents[(parents.firstIndex { home.exists($0.appending(path: ".git")) } ?? parents.count - 1)...]
+        return parents[(parents.lastIndex { home.exists($0.appending(path: ".git")) } ?? parents.count - 1)...]
     }
 
     private func finding(_ rules: [SkippedRule], id: String, title: String, fix: String) -> Finding {

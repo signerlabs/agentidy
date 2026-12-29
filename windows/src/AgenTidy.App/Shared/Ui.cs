@@ -111,6 +111,15 @@ public static class Ui
         return new Row(9, icon, Text(text, size, brush, weight).Fill());
     }
 
+    /// A tick and a text, for what a change brought.
+    public static Row Ticked(string text, double size = Fonts.Content, Brush? brush = null, FontWeight? weight = null)
+    {
+        var tick = Icons.Disc("checkmark", size + 2, Palette.Tint, Palette.OnTint);
+        tick.VerticalAlignment = VerticalAlignment.Top;
+        tick.Margin = new Thickness(0, size * 0.1, 0, 0);
+        return new Row(9, tick, Text(text, size, brush, weight).Fill());
+    }
+
     public static Border Card(UIElement? child, double corner = Metrics.Corner, Thickness? padding = null, Brush? background = null) => new()
     {
         Child = child, CornerRadius = new CornerRadius(corner), Padding = padding ?? default, Background = background ?? Palette.Card,

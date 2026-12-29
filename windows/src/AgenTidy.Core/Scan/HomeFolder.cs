@@ -13,6 +13,13 @@ public sealed partial class HomeFolder(string url, Func<string, bool>? isBuiltIn
     private const int LargestFile = 300_000;
 
     public string Url { get; } = Paths.Full(url) ?? url;
+    /// <summary>Changes that haven't been made. With them, everything below sees the files as they would be afterwards.</summary>
+    public PlannedFiles Planned { get; private init; } = new();
+    /// <summary>What was seen of the files before. With it, nothing is looked up a second time.</summary>
+    public SeenFiles? Seen { get; private init; }
+
+    /// <summary>The same folder, looked at through what was seen of its files before.</summary>
+    public HomeFolder Seeing(SeenFiles? seen) => new(Url, isBuiltIn) { Planned = Planned, Seen = seen };
 
     /// <summary>Such as home[".claude/CLAUDE.md"].</summary>
     public string this[string path] => Paths.Join(Url, path);
@@ -102,14 +109,24 @@ public sealed partial class HomeFolder(string url, Func<string, bool>? isBuiltIn
         return folders;
     }
 
+    /// <summary>The file or folder that links lead to in the end.</summary>
+    public string Real(string url) => IsIndirect ? PathOf(url) ?? Paths.Full(url) ?? url : Links.Resolve(url);
+
     // MARK: Looking
 
-    public bool Exists(string url) => Links.Exists(url);
+    public bool Exists(string url) => IsIndirect ? PathOf(url) is { } path && (Planned.Holds(path) || KindOf(path) != SeenFiles.Kind.Nothing) : Links.Exists(url);
 
-    public bool IsFolder(string url) => Links.IsFolder(url);
+    public bool IsFolder(string url) => IsIndirect ? PathOf(url) is { } path && (Planned.HasFolder(path) || KindOf(path) == SeenFiles.Kind.Folder) : Links.IsFolder(url);
 
     public IReadOnlyList<string> Children(string folder)
     {
+        if (IsIndirect)
+        {
+            if (PathOf(folder) is not { } path) return [];
+            // The names on disk come first, so one that is there keeps its spelling.
+            var names = Names(path).Concat(Planned.NamesIn(path)).Distinct(Paths.Comparer).Where(name => !Planned.IsGone(Paths.Join(path, name)));
+            return [.. names.Order(StringComparer.Ordinal).Select(name => Paths.Join(folder, name))];
+        }
         try
         {
             return [.. Directory.GetFileSystemEntries(folder).Select(Paths.Name).Order(StringComparer.Ordinal).Select(name => Paths.Join(folder, name))];
@@ -126,6 +143,9 @@ public sealed partial class HomeFolder(string url, Func<string, bool>? isBuiltIn
     private IEnumerable<string> MarkdownFiles(string folder, int depth) => depth > 12 ? [] : Children(folder).SelectMany(child =>
         IsFolder(child) ? MarkdownFiles(child, depth + 1) : Paths.Extension(child) == "md" ? [child] : (IEnumerable<string>)[]);
 
+    /// <summary>Without the ones in folders further down.</summary>
+    public IEnumerable<string> MarkdownFilesRightIn(string folder) => Children(folder).Where(child => Paths.Extension(child) == "md" && !IsFolder(child));
+
     /// <summary>Where a link leads when nothing is there. Null for a working link, and for anything else.</summary>
     public string? DeadTarget(string url) => Links.Target(url) is { } target && !Exists(url) ? target : null;
 
@@ -134,9 +154,77 @@ public sealed partial class HomeFolder(string url, Func<string, bool>? isBuiltIn
     /// <summary>Null when the file is empty, too large or not text.</summary>
     public string? Text(string url)
     {
+        if (!IsIndirect) return TextAt(url);
+        if (PathOf(url) is not { } path) return null;
+        if (Planned.Content(path) is { } data) return data.Length is > 0 and <= LargestFile && TextFile.From(data)?.Text is { } planned && !planned.IsBlank() ? planned : null;
+        return Seen is { } seen ? seen.Text(path, () => TextAt(path)) : TextAt(path);
+    }
+
+    public JsonTable? Json(string url)
+    {
+        if (!IsIndirect) return JsonAt(url);
+        if (PathOf(url) is not { } path) return null;
+        if (Planned.Content(path) is { } data) return Core.Json.Table(data);
+        return Seen is { } seen ? seen.Object(path, () => JsonAt(path)) : JsonAt(path);
+    }
+
+    /// <summary>The settings in a TOML file. Null when it can't be read.</summary>
+    public TomlText? Toml(string url)
+    {
+        if (!IsIndirect) return TomlAt(url);
+        if (PathOf(url) is not { } path) return null;
+        if (Planned.Content(path) is { } data) return TextFile.From(data) is { } file ? new TomlText(file.Text) : null;
+        // Taking a long file apart takes a while, so that is kept too.
+        return Seen is { } seen ? seen.Settings(path, () => TomlAt(path)) : TomlAt(path);
+    }
+
+    private static string? TextAt(string url)
+    {
         if (Files.Length(url) is null or 0 or > LargestFile) return null;
         return TextFile.Read(url)?.Text is { } text && !text.IsBlank() ? text : null;
     }
 
-    public JsonTable? Json(string url) => TextFile.Read(url) is { } file ? Core.Json.Table(file.Text) : null;
+    private static JsonTable? JsonAt(string url) => TextFile.Read(url) is { } file ? Core.Json.Table(file.Text) : null;
+
+    private static TomlText? TomlAt(string url) => TextFile.Read(url) is { } file ? new TomlText(file.Text) : null;
+
+    // MARK: Through a plan, or through what was seen
+
+    /// <summary>
+    /// True when the files aren't looked at as they are right now. Everything is then asked about the
+    /// place a path leads to in the end, by that path.
+    /// </summary>
+    private bool IsIndirect => !Planned.IsEmpty || Seen is not null;
+
+    private SeenFiles.Kind KindOf(string path)
+    {
+        SeenFiles.Kind Look()
+        {
+            try
+            {
+                return File.GetAttributes(path).HasFlag(FileAttributes.Directory) ? SeenFiles.Kind.Folder : SeenFiles.Kind.File;
+            }
+            catch (Exception error) when (Files.IsExpected(error))
+            {
+                return SeenFiles.Kind.Nothing;
+            }
+        }
+        return Seen is { } seen ? seen.KindOf(path, Look) : Look();
+    }
+
+    private IReadOnlyList<string> Names(string path)
+    {
+        IReadOnlyList<string> Look()
+        {
+            try
+            {
+                return [.. Directory.GetFileSystemEntries(path).Select(Paths.Name)];
+            }
+            catch (Exception error) when (Files.IsExpected(error))
+            {
+                return [];
+            }
+        }
+        return Seen is { } seen ? seen.Names(path, Look) : Look();
+    }
 }
